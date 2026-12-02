@@ -1,0 +1,328 @@
+// Skill Market 数据模型
+// 设计原则：
+// - v1 只有平台自营（Joe）一个卖家，但所有商品都挂在 Seller 下，后续开放市场不用改表。
+// - 开源 Skill 只做免费展示，必须记录 License 和上游署名（Attribution）。
+// - 金额一律用「分」存整数（priceCents），币种单独字段，避免浮点误差。
+// - 支付渠道（Stripe / 微信 / 支付宝）抽象为 Payment 记录，订单与渠道解耦。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── 用户与卖家 ─────────────────────────
+
+enum UserRole {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  avatarUrl    String?
+  role         UserRole @default(BUYER)
+  locale       String   @default("zh-CN")
+  passwordHash String? // 若使用第三方登录可为空
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  seller       Seller?
+  orders       Order[]
+  entitlements Entitlement[]
+  reviews      Review[]
+  downloads    Download[]
+}
+
+enum SellerStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+/// 卖家。v1 只有一个「官方」卖家（isOfficial = true）。
+model Seller {
+  id              String       @id @default(cuid())
+  userId          String       @unique
+  user            User         @relation(fields: [userId], references: [id])
+  slug            String       @unique
+  displayName     String
+  bio             String?
+  isOfficial      Boolean      @default(false)
+  status          SellerStatus @default(PENDING)
+  /// 平台抽成，单位：基点（1000 = 10%）。官方卖家为 0。
+  commissionBps   Int          @default(2000)
+  /// 结算账户（Stripe Connect 账户 ID 等），开放市场时使用
+  payoutAccountId String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  skills     Skill[]
+  orderItems OrderItem[]
+}
+
+// ───────────────────────── 目录：分类 / 标签 ─────────────────────────
+
+/// 分类，支持两级（parentId）。顶级 8 类见 prisma/seed.ts。
+model Category {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  nameZh    String
+  nameEn    String
+  icon      String?
+  sortOrder Int        @default(0)
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
+  skills    Skill[]
+}
+
+enum TagKind {
+  TOOL // Claude Code / Cursor / Codex ...
+  LANGUAGE // Python / TypeScript ...
+  SOURCE // anthropics / community ...
+  DIFFICULTY // 入门 / 进阶
+  OTHER
+}
+
+model Tag {
+  id     String     @id @default(cuid())
+  slug   String     @unique
+  name   String
+  kind   TagKind    @default(OTHER)
+  skills SkillTag[]
+}
+
+model SkillTag {
+  skillId String
+  tagId   String
+  skill   Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([skillId, tagId])
+}
+
+// ───────────────────────── 许可证与署名 ─────────────────────────
+
+/// 许可证字典，按 SPDX ID 标识。商用规则由这里的字段驱动（见 src/lib/licensing.ts）。
+model License {
+  id                  String  @id @default(cuid())
+  spdxId              String  @unique // MIT, Apache-2.0, GPL-3.0-only, PROPRIETARY ...
+  name                String
+  url                 String?
+  allowsCommercial    Boolean
+  requiresAttribution Boolean
+  isCopyleft          Boolean @default(false)
+  notes               String?
+
+  skills       Skill[]
+  attributions Attribution[]
+}
+
+/// 开源 Skill 的上游来源与署名信息，展示在详情页并随下载包附带。
+model Attribution {
+  id              String   @id @default(cuid())
+  skillId         String   @unique
+  skill           Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  upstreamRepo    String // https://github.com/anthropics/skills
+  upstreamPath    String? // skills/pdf
+  upstreamCommit  String?
+  authors         String[]
+  copyrightNotice String?
+  licenseId       String
+  license         License  @relation(fields: [licenseId], references: [id])
+  licenseText     String? // 抓取时的 LICENSE 全文快照
+  fetchedAt       DateTime @default(now())
+}
+
+// ───────────────────────── Skill 商品 ─────────────────────────
+
+enum SkillSource {
+  OFFICIAL // 平台自营（Joe 自己的）
+  OPEN_SOURCE // 精选开源，免费展示引流
+  THIRD_PARTY // 第三方卖家（开放市场后）
+}
+
+enum SkillStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Currency {
+  CNY
+  USD
+}
+
+model Skill {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  title       String
+  summary     String // 一句话介绍，列表页使用
+  description String // Markdown 详情
+  coverUrl    String?
+  source      SkillSource
+  status      SkillStatus @default(DRAFT)
+
+  /// 0 表示免费。开源 Skill 恒为 0。
+  priceCents Int      @default(0)
+  currency   Currency @default(CNY)
+
+  sellerId   String
+  seller     Seller   @relation(fields: [sellerId], references: [id])
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  licenseId  String
+  license    License  @relation(fields: [licenseId], references: [id])
+
+  attribution  Attribution?
+  tags         SkillTag[]
+  versions     SkillVersion[]
+  orderItems   OrderItem[]
+  entitlements Entitlement[]
+  reviews      Review[]
+
+  downloadCount Int       @default(0)
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, categoryId])
+  @@index([sellerId])
+}
+
+/// Skill 的每个发布版本（SKILL.md 打包后的 zip）。文件放对象存储，这里只存 key。
+model SkillVersion {
+  id        String     @id @default(cuid())
+  skillId   String
+  skill     Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  version   String // semver
+  changelog String?
+  fileKey   String // 对象存储 key，如 skills/<slug>/<version>.zip
+  fileSize  Int?
+  sha256    String?
+  isLatest  Boolean    @default(false)
+  createdAt DateTime   @default(now())
+  downloads Download[]
+
+  @@unique([skillId, version])
+}
+
+// ───────────────────────── 订单与支付 ─────────────────────────
+
+enum OrderStatus {
+  PENDING // 已创建，待支付
+  PAID
+  CANCELLED
+  REFUNDED
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  orderNo    String      @unique // 对外展示的订单号，也作为支付渠道的商户订单号
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
+  status     OrderStatus @default(PENDING)
+  totalCents Int
+  currency   Currency
+  paidAt     DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+
+  @@index([userId, createdAt])
+}
+
+/// 订单行。按卖家拆分抽成，方便以后给第三方卖家结算。
+model OrderItem {
+  id                String @id @default(cuid())
+  orderId           String
+  order             Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  skillId           String
+  skill             Skill  @relation(fields: [skillId], references: [id])
+  sellerId          String
+  seller            Seller @relation(fields: [sellerId], references: [id])
+  /// 下单时的价格快照，避免改价影响历史订单
+  priceCents        Int
+  platformFeeCents  Int    @default(0)
+  sellerAmountCents Int
+}
+
+enum PaymentProvider {
+  STRIPE
+  WECHAT_PAY
+  ALIPAY
+}
+
+enum PaymentStatus {
+  CREATED
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+/// 一次支付尝试。一个订单可以有多次尝试（如先微信失败再支付宝）。
+model Payment {
+  id            String          @id @default(cuid())
+  orderId       String
+  order         Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider      PaymentProvider
+  status        PaymentStatus   @default(CREATED)
+  amountCents   Int
+  currency      Currency
+  /// 渠道侧交易号：Stripe PaymentIntent / 微信 transaction_id / 支付宝 trade_no
+  providerTxnId String?
+  /// 回调原始数据，便于对账
+  rawPayload    Json?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([provider, providerTxnId])
+}
+
+// ───────────────────────── 购买权益 / 下载 / 评价 ─────────────────────────
+
+/// 用户对某 Skill 的使用权。支付成功或领取免费 Skill 时创建，下载前校验。
+model Entitlement {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  skillId   String
+  skill     Skill    @relation(fields: [skillId], references: [id])
+  orderId   String? // 免费领取时为空
+  createdAt DateTime @default(now())
+
+  @@unique([userId, skillId])
+}
+
+model Download {
+  id        String       @id @default(cuid())
+  userId    String?
+  user      User?        @relation(fields: [userId], references: [id])
+  versionId String
+  version   SkillVersion @relation(fields: [versionId], references: [id])
+  ip        String?
+  createdAt DateTime     @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  skillId   String
+  skill     Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  rating    Int // 1-5
+  content   String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, skillId])
+}
