@@ -36,7 +36,7 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
         <button
           disabled={busy}
           onClick={async () => (await call(`/api/skills/${slug}/claim`)) && setMsg("已加入你的 Skills")}
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+          className="rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
         >
           免费获取
         </button>
@@ -46,8 +46,9 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
   }
 
   return (
-    <>
-      {PROVIDERS.map((p) => (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs text-zinc-400">选择支付方式</p>
+      {PROVIDERS.map((p, i) => (
         <button
           key={p.id}
           disabled={busy}
@@ -58,12 +59,16 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
             if (data.action.type === "redirect") window.location.href = data.action.url;
             else setMsg(`暂不支持的支付动作：${data.action.type}`);
           }}
-          className="rounded-lg border border-zinc-300 px-4 py-2 disabled:opacity-50 dark:border-zinc-700"
+          className={`rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:opacity-50 ${
+            i === 0
+              ? "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900"
+              : "border border-zinc-200 hover:border-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-400"
+          }`}
         >
           {p.label}
         </button>
       ))}
       {msg && <p className="text-sm text-red-500">{msg}</p>}
-    </>
+    </div>
   );
 }

@@ -7,14 +7,14 @@ import { PrismaClient } from "@prisma/client";
 const db = new PrismaClient();
 
 const CATEGORIES = [
-  { slug: "development", nameZh: "编程开发", nameEn: "Development", icon: "💻" },
-  { slug: "documents", nameZh: "文档与办公", nameEn: "Documents & Office", icon: "📄" },
-  { slug: "writing", nameZh: "写作与内容", nameEn: "Writing & Content", icon: "✍️" },
-  { slug: "marketing", nameZh: "营销与增长", nameEn: "Marketing & Growth", icon: "📈" },
-  { slug: "design", nameZh: "设计与创意", nameEn: "Design & Creative", icon: "🎨" },
-  { slug: "ecommerce", nameZh: "电商与销售", nameEn: "E-commerce & Sales", icon: "🛒" },
-  { slug: "data", nameZh: "数据与研究", nameEn: "Data & Research", icon: "📊" },
-  { slug: "productivity", nameZh: "效率与个人", nameEn: "Productivity", icon: "⚡" },
+  { slug: "development", nameZh: "编程开发", nameEn: "Development", description: "写代码、调试、测试、部署", icon: "💻" },
+  { slug: "documents", nameZh: "文档与办公", nameEn: "Documents & Office", description: "Word、PDF、表格、PPT 处理", icon: "📄" },
+  { slug: "writing", nameZh: "写作与内容", nameEn: "Writing & Content", description: "文章、文案、翻译、润色", icon: "✍️" },
+  { slug: "marketing", nameZh: "营销与增长", nameEn: "Marketing & Growth", description: "SEO、社媒运营、广告投放", icon: "📈" },
+  { slug: "design", nameZh: "设计与创意", nameEn: "Design & Creative", description: "图片、UI、品牌素材", icon: "🎨" },
+  { slug: "ecommerce", nameZh: "电商与销售", nameEn: "E-commerce & Sales", description: "商品上架、客服、销售话术", icon: "🛒" },
+  { slug: "data", nameZh: "数据与研究", nameEn: "Data & Research", description: "数据分析、调研、报告", icon: "📊" },
+  { slug: "productivity", nameZh: "效率与个人", nameEn: "Productivity", description: "日程、笔记、个人工作流", icon: "⚡" },
 ];
 
 const LICENSES = [

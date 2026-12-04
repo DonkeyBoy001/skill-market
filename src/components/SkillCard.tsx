@@ -14,6 +14,7 @@ type Props = {
     license: License;
     seller: { displayName: string };
   };
+  showCategory?: boolean;
 };
 
 export const SOURCE_LABEL: Record<SkillSource, string> = {
@@ -22,21 +23,25 @@ export const SOURCE_LABEL: Record<SkillSource, string> = {
   THIRD_PARTY: "第三方",
 };
 
-export function SkillCard({ skill }: Props) {
+export function SkillCard({ skill, showCategory = true }: Props) {
+  const free = skill.priceCents === 0;
   return (
     <Link
       href={`/skills/${skill.slug}`}
-      className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4 transition hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600"
+      className="group flex flex-col gap-2 rounded-xl border border-zinc-200 p-5 transition hover:border-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-400"
     >
-      <div className="flex items-center gap-2 text-xs text-zinc-500">
-        <span className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{SOURCE_LABEL[skill.source]}</span>
-        <span>{skill.category.nameZh}</span>
-      </div>
-      <h3 className="font-medium">{skill.title}</h3>
-      <p className="line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{skill.summary}</p>
-      <div className="mt-auto flex items-center justify-between pt-2 text-sm">
-        <span className="font-semibold">{formatPrice(skill.priceCents, skill.currency)}</span>
-        <span className="text-xs text-zinc-500">{skill.source === "OPEN_SOURCE" ? skill.license.spdxId : skill.seller.displayName}</span>
+      {showCategory && (
+        <div className="text-xs text-zinc-400">
+          {skill.category.icon} {skill.category.nameZh}
+        </div>
+      )}
+      <h3 className="font-medium leading-snug">{skill.title}</h3>
+      <p className="line-clamp-2 text-sm leading-relaxed text-zinc-500">{skill.summary}</p>
+      <div className="mt-auto flex items-center justify-between pt-3 text-sm">
+        <span className={free ? "text-emerald-600 dark:text-emerald-400" : "font-semibold"}>{formatPrice(skill.priceCents, skill.currency)}</span>
+        <span className="text-xs text-zinc-400">
+          {SOURCE_LABEL[skill.source]} · {skill.source === "OPEN_SOURCE" ? skill.license.spdxId : skill.seller.displayName}
+        </span>
       </div>
     </Link>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SearchBox } from "@/components/SearchBox";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,26 +11,25 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
-      <body className="min-h-screen">
-        <header className="border-b border-zinc-200 dark:border-zinc-800">
-          <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4">
-            <Link href="/" className="text-lg font-semibold">
+      <body className="flex min-h-screen flex-col">
+        <header className="sticky top-0 z-10 border-b border-zinc-100 bg-white/90 backdrop-blur dark:border-zinc-900 dark:bg-zinc-950/90">
+          <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+            <Link href="/" className="font-semibold tracking-tight">
               Skill Market
             </Link>
-            <Link href="/skills" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
-              全部 Skills
-            </Link>
-            <Link href="/skills?source=OFFICIAL" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
-              官方出品
-            </Link>
-            <Link href="/skills?source=OPEN_SOURCE" className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
-              开源精选
-            </Link>
+            <div className="hidden gap-5 text-sm text-zinc-500 sm:flex">
+              <Link href="/skills" className="hover:text-zinc-900 dark:hover:text-white">全部分类</Link>
+              <Link href="/skills?source=OFFICIAL" className="hover:text-zinc-900 dark:hover:text-white">官方出品</Link>
+              <Link href="/skills?source=OPEN_SOURCE" className="hover:text-zinc-900 dark:hover:text-white">免费开源</Link>
+            </div>
+            <SearchBox className="ml-auto w-40 sm:w-64" />
           </nav>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-        <footer className="mx-auto max-w-6xl px-4 py-8 text-xs text-zinc-500">
-          开源 Skills 版权归原作者所有，本站按其许可证免费展示并保留署名。
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+        <footer className="border-t border-zinc-100 dark:border-zinc-900">
+          <div className="mx-auto max-w-6xl px-4 py-6 text-xs text-zinc-400">
+            开源 Skills 版权归原作者所有，本站按其许可证免费展示并保留署名。
+          </div>
         </footer>
       </body>
     </html>
