@@ -1,0 +1,28 @@
+# Render 部署配置（公开预览站，免费套餐）
+# 构建时：安装依赖 -> 执行数据库迁移 -> 写入示例数据（可重复执行）-> 构建 Next.js
+databases:
+  - name: skill-market-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: skill-market
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci && npx prisma migrate deploy && npm run db:seed && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skill-market-db
+          property: connectionString
+      - key: NODE_VERSION
+        value: "22"
+      # 演示模式：访客自动获得游客账号、走模拟支付。接入真实支付前删除这一项。
+      - key: DEMO_MODE
+        value: "1"
