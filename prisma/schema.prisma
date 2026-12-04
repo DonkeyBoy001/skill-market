@@ -210,6 +210,8 @@ model SkillVersion {
   fileKey   String // 对象存储 key，如 skills/<slug>/<version>.zip
   fileSize  Int?
   sha256    String?
+  /// Skill 压缩包本体（zip）。仓库是公开的，付费文件不能进仓库，先存数据库；接入对象存储后可迁走。
+  fileData  Bytes?
   isLatest  Boolean    @default(false)
   createdAt DateTime   @default(now())
   downloads Download[]

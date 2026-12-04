@@ -1,0 +1,121 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+type Initial = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: string;
+  price: number;
+  currency: "CNY" | "USD";
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  nextVersion: string;
+  latestVersion?: string;
+};
+
+const input = "w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-800";
+
+/** 新建 / 编辑官方 Skill。新建时名称、简介可留空，自动取 SKILL.md 里的 name / description。 */
+export function SkillForm({ categories, initial }: { categories: { slug: string; name: string }[]; initial: Initial | null }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isNew = !initial;
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/skills", { method: "POST", body: new FormData(e.currentTarget) });
+      const data = await res.json().catch(() => ({ error: `保存失败（${res.status}）` }));
+      if (!res.ok) return setError(data.error ?? "保存失败");
+      router.push("/admin");
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
+      {initial && <input type="hidden" name="id" value={initial.id} />}
+
+      <Field label={isNew ? "Skill 文件" : "上传新版本（可选）"} hint="整个 Skill 文件夹压缩成 .zip，或只传一个 SKILL.md。文件只存数据库，付款后才能下载。">
+        <input name="file" type="file" accept=".zip,.md" required={isNew} className="text-sm" />
+      </Field>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="版本号">
+          <input name="version" defaultValue={initial?.nextVersion ?? "1.0.0"} className={input} />
+        </Field>
+        <Field label="更新说明（可选）">
+          <input name="changelog" className={input} placeholder="这个版本改了什么" />
+        </Field>
+      </div>
+
+      <Field label="名称" hint={isNew ? "留空则用 SKILL.md 里的 name" : undefined}>
+        <input name="title" defaultValue={initial?.title} required={!isNew} className={input} />
+      </Field>
+      <Field label="网址名" hint="出现在链接里，如 /skills/xhs-copywriter。只能用小写字母、数字、连字符。">
+        <input name="slug" defaultValue={initial?.slug} required={!isNew} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={input} />
+      </Field>
+      <Field label="一句话介绍" hint={isNew ? "留空则用 SKILL.md 里的 description" : undefined}>
+        <input name="summary" defaultValue={initial?.summary} required={!isNew} maxLength={200} className={input} />
+      </Field>
+      <Field label="详情介绍（支持 Markdown）" hint="给买家看的介绍：能做什么、适合谁、效果示例。不会公开 SKILL.md 正文。">
+        <textarea name="description" defaultValue={initial?.description} required={!isNew} rows={10} className={input} />
+      </Field>
+
+      <div className="grid gap-5 sm:grid-cols-3">
+        <Field label="分类">
+          <select name="category" defaultValue={initial?.category ?? ""} required className={input}>
+            <option value="" disabled>请选择</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="价格（0 为免费）">
+          <input name="price" type="number" min="0" step="0.01" defaultValue={initial?.price ?? 0} required className={input} />
+        </Field>
+        <Field label="币种">
+          <select name="currency" defaultValue={initial?.currency ?? "CNY"} className={input}>
+            <option value="CNY">人民币 ¥</option>
+            <option value="USD">美元 $</option>
+          </select>
+        </Field>
+      </div>
+
+      <Field label="状态">
+        <select name="status" defaultValue={initial?.status ?? "PUBLISHED"} className={input}>
+          <option value="PUBLISHED">上架</option>
+          <option value="DRAFT">草稿（不公开）</option>
+          <option value="ARCHIVED">下架</option>
+        </select>
+      </Field>
+
+      {error && <p className="text-sm text-red-500">{error}</p>}
+      <button
+        disabled={busy}
+        className="self-start rounded-lg bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+      >
+        {busy ? "保存中…" : "保存"}
+      </button>
+    </form>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{label}</span>
+      {children}
+      {hint && <span className="text-xs text-zinc-400">{hint}</span>}
+    </label>
+  );
+}

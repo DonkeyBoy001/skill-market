@@ -14,6 +14,9 @@ services:
       # 数据库在 Neon（免费、不过期）。连接串只在 Render 控制台 Environment 页面填写，不进代码库。
       - key: DATABASE_URL
         sync: false
+      # 管理后台 /admin 的登录口令（至少 8 位）。只在 Render 控制台填写，不进代码库；不填则后台关闭。
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: NODE_VERSION
         value: "22"
       # 演示模式：访客自动获得游客账号、走模拟支付。接入真实支付前删除这一项。
