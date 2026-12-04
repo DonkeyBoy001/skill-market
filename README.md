@@ -31,6 +31,17 @@ npm run dev          # http://localhost:3000
 - 登录尚未接入。开发环境在浏览器设置 cookie `dev_user_email=buyer@example.com`（或请求头 `x-dev-user-email`）即可模拟种子数据里的测试买家。
 - 支付渠道没配置密钥时，开发环境自动走 **mock 渠道**：下单后跳转到 `/api/payments/mock/complete`，直接标记为已支付并发放下载权限。生产环境不会启用 mock。
 
+## 上架自己的 Skill（管理后台）
+
+1. 在 Render 控制台 Environment 里添加 `ADMIN_PASSWORD`（至少 8 位），保存后重新部署。本地开发写进 `.env`。
+2. 打开 `/admin`，输入口令登录。
+3. 点「新建 Skill」，上传整个 Skill 文件夹压缩成的 `.zip`（或单个 `SKILL.md`），选分类、填价格，保存即上架。
+   名称和一句话介绍可以留空，会自动取 SKILL.md 头部的 `name` / `description`。
+4. 以后要更新，在列表里点名称进入编辑页，上传新文件即生成新版本；状态改成「下架」即可隐藏。
+
+仓库是公开的，**付费 Skill 文件不要放进仓库**。后台上传的文件存在数据库 `SkillVersion.fileData` 里，
+买家付款后通过 `/api/download/<slug>` 下载 zip。详情页只展示你写的「详情介绍」，不会公开 SKILL.md 正文。
+
 ## 目录结构
 
 ```
