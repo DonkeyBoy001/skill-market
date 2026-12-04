@@ -1,12 +1,12 @@
-# Render 部署配置（公开预览站，免费套餐）
+# Render 部署配置（公开预览站，免费套餐，美国西部俄勒冈：兼顾中美访客）
 # 数据库在 Neon，不由 Render 管理。
 # 构建时：安装依赖 -> 执行数据库迁移 -> 写入示例数据（可重复执行）-> 构建 Next.js
 services:
   - type: web
-    name: skill-market
+    name: skill-market-us
     runtime: node
     plan: free
-    region: singapore
+    region: oregon
     buildCommand: npm ci && npx prisma migrate deploy && npm run db:seed && npm run build
     startCommand: npm start
     healthCheckPath: /
