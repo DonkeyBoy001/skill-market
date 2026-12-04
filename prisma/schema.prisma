@@ -30,6 +30,9 @@ model User {
   role         UserRole @default(BUYER)
   locale       String   @default("zh-CN")
   passwordHash String? // 若使用第三方登录可为空
+  /// GitHub 登录：GitHub 用户数字 ID（不变），login 仅作展示
+  githubId     String?  @unique
+  githubLogin  String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -38,6 +41,19 @@ model User {
   entitlements Entitlement[]
   reviews      Review[]
   downloads    Download[]
+  sessions     Session[]
+}
+
+/// 登录会话。cookie 里存随机 token，库里只存它的 SHA-256，库泄露也无法冒充登录。
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 enum SellerStatus {
@@ -221,6 +237,8 @@ model SkillVersion {
   fileKey   String // 对象存储 key，如 skills/<slug>/<version>.zip
   fileSize  Int?
   sha256    String?
+  /// Skill 压缩包本体（zip）。仓库是公开的，付费文件不能进仓库，先存数据库；接入对象存储后可迁走。
+  fileData  Bytes?
   isLatest  Boolean    @default(false)
   createdAt DateTime   @default(now())
   downloads Download[]

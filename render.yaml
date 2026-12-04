@@ -14,8 +14,23 @@ services:
       # 数据库在 Neon（免费、不过期）。连接串只在 Render 控制台 Environment 页面填写，不进代码库。
       - key: DATABASE_URL
         sync: false
+      # 管理后台 /admin 的登录口令（至少 8 位）。只在 Render 控制台填写，不进代码库；不填则后台关闭。
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: NODE_VERSION
         value: "22"
-      # 演示模式：访客自动获得游客账号、走模拟支付。接入真实支付前删除这一项。
+      # 站点地址：用于支付跳转和 GitHub 登录回调
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://skill-market-us.onrender.com
+      # 以下密钥只在 Render 控制台 Environment 页面填写，不进代码库。步骤见 docs/SETUP_AUTH_PAYMENTS.md
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      # 演示模式：未登录访客自动获得游客账号；未配置 Stripe 时走模拟支付。正式收款时删除这一项。
       - key: DEMO_MODE
         value: "1"
