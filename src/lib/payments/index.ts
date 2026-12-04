@@ -1,5 +1,6 @@
 import type { PaymentProvider } from "@prisma/client";
 import { alipayGateway } from "./alipay";
+import { allowMocks } from "../demo";
 import { mockGateway } from "./mock";
 import { stripeGateway } from "./stripe";
 import type { PaymentGateway } from "./types";
@@ -16,7 +17,7 @@ const gateways: Record<PaymentProvider, PaymentGateway> = {
 export const PROVIDERS = Object.keys(gateways) as PaymentProvider[];
 
 export function isMockPayments(provider: PaymentProvider): boolean {
-  return process.env.NODE_ENV !== "production" && !gateways[provider].isConfigured();
+  return allowMocks() && !gateways[provider].isConfigured();
 }
 
 export function getGateway(provider: PaymentProvider): PaymentGateway {
