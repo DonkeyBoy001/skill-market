@@ -70,6 +70,12 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
                     <dd>{attr.copyrightNotice}</dd>
                   </>
                 )}
+                {attr.stars > 0 && (
+                  <>
+                    <dt className="text-zinc-400">Star</dt>
+                    <dd>{attr.stars.toLocaleString()}</dd>
+                  </>
+                )}
                 <dt className="text-zinc-400">许可证</dt>
                 <dd>
                   {attr.license.url ? (
@@ -90,11 +96,21 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
             {formatPrice(skill.priceCents, skill.currency)}
           </div>
           <BuyButton skillId={skill.id} slug={skill.slug} free={skill.priceCents === 0} />
+          {attr && (
+            <a
+              href={`${attr.upstreamRepo}${attr.upstreamPath ? `/tree/${attr.upstreamCommit ?? "HEAD"}/${attr.upstreamPath}` : ""}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-center text-sm text-zinc-500 underline underline-offset-2 hover:text-zinc-900 dark:hover:text-white"
+            >
+              在 GitHub 查看源文件
+            </a>
+          )}
           <dl className="grid grid-cols-2 gap-y-2 border-t border-zinc-100 pt-4 text-sm dark:border-zinc-900">
             <dt className="text-zinc-400">来源</dt>
             <dd>{SOURCE_LABEL[skill.source]}</dd>
             <dt className="text-zinc-400">作者</dt>
-            <dd>{skill.seller.displayName}</dd>
+            <dd className="break-all">{attr?.authors.length ? attr.authors.join("、") : skill.seller.displayName}</dd>
             <dt className="text-zinc-400">版本</dt>
             <dd>{latest?.version ?? "-"}</dd>
             <dt className="text-zinc-400">许可证</dt>

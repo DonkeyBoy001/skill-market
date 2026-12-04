@@ -6,6 +6,8 @@ import { listCategories, listSkills } from "@/lib/catalog";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "全部 Skills" };
 
+const PAGE = 48;
+
 const SOURCES: { id?: SkillSource; label: string }[] = [
   { label: "全部" },
   { id: "OFFICIAL", label: "官方出品" },
@@ -15,20 +17,24 @@ const SOURCES: { id?: SkillSource; label: string }[] = [
 export default async function SkillsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; source?: string; q?: string }>;
+  searchParams: Promise<{ category?: string; source?: string; q?: string; sort?: string; limit?: string }>;
 }) {
   const sp = await searchParams;
   const source = SOURCES.find((s) => s.id && s.id === sp.source)?.id;
-  const [categories, skills] = await Promise.all([
+  const sort = sp.sort === "latest" ? "latest" : undefined;
+  const limit = Math.min(Math.max(Number(sp.limit) || PAGE, PAGE), 960);
+  const [categories, rows] = await Promise.all([
     listCategories(),
-    listSkills({ category: sp.category, source, q: sp.q }),
+    listSkills({ category: sp.category, source, q: sp.q, sort, take: limit + 1 }),
   ]);
+  const hasMore = rows.length > limit;
+  const skills = rows.slice(0, limit);
   const current = categories.find((c) => c.slug === sp.category);
   const total = categories.reduce((n, c) => n + c._count.skills, 0);
 
   const link = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const merged = { category: sp.category, source, q: sp.q, ...patch };
+    const merged = { category: sp.category, source, q: sp.q, sort, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     return `/skills${p.size ? `?${p}` : ""}`;
   };
@@ -83,7 +89,12 @@ export default async function SkillsPage({
               {s.label}
             </Link>
           ))}
-          <span className="ml-auto text-xs text-zinc-400">{skills.length} 个结果</span>
+          <Link
+            href={link({ sort: sort ? undefined : "latest" })}
+            className="ml-auto px-1 py-2 text-xs text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+          >
+            {sort ? "按最新收录 ✓" : "按最新收录"}
+          </Link>
         </div>
 
         {skills.length === 0 ? (
@@ -93,6 +104,17 @@ export default async function SkillsPage({
             {skills.map((s) => (
               <SkillCard key={s.id} skill={s} showCategory={!current} />
             ))}
+          </div>
+        )}
+        {hasMore && (
+          <div className="mt-8 text-center">
+            <Link
+              href={link({ limit: String(limit + PAGE) })}
+              scroll={false}
+              className="inline-block rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-600 hover:border-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-400"
+            >
+              显示更多
+            </Link>
           </div>
         )}
       </div>

@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { SkillCard } from "@/components/SkillCard";
-import { listCategories, listSkills } from "@/lib/catalog";
+import { listCategories, listLatestOpenSource, listPopularOpenSource, listSkills } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [categories, official, openSource] = await Promise.all([
+  const [categories, official, popular, latest] = await Promise.all([
     listCategories(),
     listSkills({ source: "OFFICIAL", take: 6 }),
-    listSkills({ source: "OPEN_SOURCE", take: 6 }),
+    listPopularOpenSource(6),
+    listLatestOpenSource(6),
   ]);
 
   return (
@@ -25,17 +26,21 @@ export default async function Home() {
       </section>
 
       <SkillSection title="官方出品" href="/skills?source=OFFICIAL" skills={official} />
-      <SkillSection title="免费开源" href="/skills?source=OPEN_SOURCE" skills={openSource} />
+      <SkillSection title="热门推荐" hint="GitHub 上最受欢迎的免费开源 Skill" href="/skills?source=OPEN_SOURCE" skills={popular} />
+      <SkillSection title="最新收录" hint="每天自动从 GitHub 收集，只收允许再分发的开源协议" href="/skills?source=OPEN_SOURCE&sort=latest" skills={latest} />
     </div>
   );
 }
 
-function SectionTitle({ title, href }: { title: string; href?: string }) {
+function SectionTitle({ title, hint, href }: { title: string; hint?: string; href?: string }) {
   return (
-    <div className="mb-4 flex items-baseline justify-between">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <div className="mb-4 flex items-baseline justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {hint && <p className="text-xs text-zinc-400">{hint}</p>}
+      </div>
       {href && (
-        <Link href={href} className="text-sm text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
+        <Link href={href} className="shrink-0 text-sm text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
           查看全部 →
         </Link>
       )}
@@ -43,10 +48,10 @@ function SectionTitle({ title, href }: { title: string; href?: string }) {
   );
 }
 
-function SkillSection({ title, href, skills }: { title: string; href: string; skills: Awaited<ReturnType<typeof listSkills>> }) {
+function SkillSection({ title, hint, href, skills }: { title: string; hint?: string; href: string; skills: Awaited<ReturnType<typeof listSkills>> }) {
   return (
     <section>
-      <SectionTitle title={title} href={href} />
+      <SectionTitle title={title} hint={hint} href={href} />
       {skills.length === 0 ? (
         <p className="text-sm text-zinc-400">暂无内容</p>
       ) : (
