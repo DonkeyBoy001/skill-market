@@ -16,10 +16,9 @@ services:
     startCommand: npm start
     healthCheckPath: /
     envVars:
+      # 数据库在 Neon（免费、不过期）。连接串只在 Render 控制台 Environment 页面填写，不进代码库。
       - key: DATABASE_URL
-        fromDatabase:
-          name: skill-market-db
-          property: connectionString
+        sync: false
       - key: NODE_VERSION
         value: "22"
       # 演示模式：访客自动获得游客账号、走模拟支付。接入真实支付前删除这一项。
