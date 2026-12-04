@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { safeNext } from "@/lib/session";
+import { siteOrigin } from "@/lib/site";
 
 const GITHUB_STATE_COOKIE = "gh_oauth_state"; // 回调里同名
 
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
   if (!clientId || !process.env.GITHUB_CLIENT_SECRET) {
     return Response.json({ error: "GitHub 登录未配置" }, { status: 501 });
   }
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+  const site = siteOrigin(req);
   const next = safeNext(new URL(req.url).searchParams.get("next"));
   const state = randomBytes(16).toString("hex");
 
