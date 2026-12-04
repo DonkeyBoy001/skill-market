@@ -31,6 +31,17 @@ npm run dev          # http://localhost:3000
 - 登录尚未接入。开发环境在浏览器设置 cookie `dev_user_email=buyer@example.com`（或请求头 `x-dev-user-email`）即可模拟种子数据里的测试买家。
 - 支付渠道没配置密钥时，开发环境自动走 **mock 渠道**：下单后跳转到 `/api/payments/mock/complete`，直接标记为已支付并发放下载权限。生产环境不会启用 mock。
 
+## 自动收录开源 Skill（爬虫）
+
+每天由 GitHub Actions（`.github/workflows/crawl-skills.yml`）运行一次 `npm run crawl`，结果出现在首页「热门推荐」「最新收录」。
+
+- **来源**：只用 GitHub 官方 API（仓库搜索 + 文件树）和 raw 文件，不抓网页；按 topic（`claude-skills`、`agent-skills` 等）找最近 30 天有更新、star ≥ 20 的仓库，外加固定的 `anthropics/skills`。
+- **授权**：只收 MIT / Apache-2.0 / BSD / ISC / CC-BY-4.0 / CC0 等允许再分发的协议；Skill 目录自带 LICENSE 或在 SKILL.md 里声明了 license 时以它为准，认不出就不收。GPL 等 copyleft、无协议、source-available（如 anthropics/skills 的 docx/pdf/pptx/xlsx）一律跳过。保存上游仓库、路径、commit、作者、版权行和 LICENSE 全文，详情页展示署名。
+- **去重**：同一上游路径只对应一条；内容指纹相同（别人复制的）只收第一次；仓库没有新 push 就跳过。上游删除的 Skill 自动下架。
+- **分类**：按关键词自动归入 8 个分类，规则在 `src/lib/crawler/classify.ts`，可直接改关键词表。
+- **配置**：只需在 GitHub 仓库 Settings → Secrets and variables → Actions 添加 secret `DATABASE_URL`。可选 Variables：`CRAWL_MIN_STARS`（默认 20）、`CRAWL_AUTO_PUBLISH`（设为 `0` 则新收录的先进「待审核」，不在网站显示）。
+- 本地运行：`npm run crawl -- --dry-run`（只打印不写库）、`npm run crawl -- --repo owner/name`（只抓一个仓库）。
+
 ## 目录结构
 
 ```
@@ -53,6 +64,9 @@ src/
     money.ts           金额格式化、抽成拆分
     auth.ts            当前用户（占位）
     payments/          支付网关：stripe / wechat / alipay / mock
+    crawler/           自动抓取开源 Skill（GitHub API）
+scripts/crawl-skills.ts  抓取入口（npm run crawl）
+.github/workflows/     定时任务（每天抓取一次）
 tests/                 单元测试
 ```
 

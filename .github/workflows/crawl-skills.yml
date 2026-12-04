@@ -1,0 +1,58 @@
+# 每天自动抓取 GitHub 上最新的公开 Agent Skills，写入数据库（网站首页「最新收录」「热门推荐」）。
+# 公开仓库的 GitHub Actions 免费；GITHUB_TOKEN 由 GitHub 自动提供，不用自己建。
+# 只需要在仓库 Settings → Secrets and variables → Actions 里添加一个 secret：DATABASE_URL（Neon 连接串）。
+# 也可以在 Actions 页面手动点 "Run workflow" 立即跑一次。
+name: Crawl skills
+
+on:
+  schedule:
+    - cron: "23 19 * * *" # 每天 UTC 19:23（北京时间凌晨 3:23）
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "仓库没变化也重新抓取"
+        type: boolean
+        default: false
+      max_repos:
+        description: "本次最多扫描多少个仓库"
+        default: "40"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crawl-skills
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check DATABASE_URL secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::还没有配置 DATABASE_URL：请在仓库 Settings → Secrets and variables → Actions 添加（填 Neon 的连接串）"
+            exit 1
+          fi
+      - name: Apply migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx prisma migrate deploy
+      - name: Crawl
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CRAWL_FORCE: ${{ inputs.force && '1' || '' }}
+          CRAWL_MAX_REPOS: ${{ inputs.max_repos || '40' }}
+          CRAWL_MIN_STARS: ${{ vars.CRAWL_MIN_STARS }}
+          CRAWL_AUTO_PUBLISH: ${{ vars.CRAWL_AUTO_PUBLISH }}
+        run: npm run crawl

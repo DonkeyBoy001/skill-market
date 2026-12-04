@@ -141,6 +141,17 @@ model Attribution {
   license         License  @relation(fields: [licenseId], references: [id])
   licenseText     String? // 抓取时的 LICENSE 全文快照
   fetchedAt       DateTime @default(now())
+
+  // ── 以下由自动抓取（scripts/crawl-skills.ts）维护；手工录入的为空 ──
+  /// SKILL.md 内容指纹，用于跨仓库去重（别人复制的同一个 Skill 只收一次）
+  contentHash       String?
+  /// 上游仓库 star 数，用于「热门推荐」排序
+  stars             Int       @default(0)
+  /// 上游仓库最后一次 push 时间；没变化就跳过，节省 API 配额
+  upstreamUpdatedAt DateTime?
+
+  @@index([contentHash])
+  @@index([upstreamRepo])
 }
 
 // ───────────────────────── Skill 商品 ─────────────────────────
