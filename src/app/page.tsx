@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CategoryGrid } from "@/components/CategoryGrid";
 import { SkillCard } from "@/components/SkillCard";
 import { listCategories, listSkills } from "@/lib/catalog";
 
@@ -12,34 +13,32 @@ export default async function Home() {
   ]);
 
   return (
-    <div className="flex flex-col gap-12">
-      <section className="flex flex-col gap-3 py-6">
-        <h1 className="text-3xl font-bold">让你的 AI Agent 学会新技能</h1>
-        <p className="max-w-2xl text-zinc-600 dark:text-zinc-400">
-          精选可直接安装的 Agent Skills。官方出品的专业技能包，加上经过筛选、保留署名的优质开源 Skills。
-        </p>
+    <div className="flex flex-col gap-14">
+      <section className="flex flex-col gap-2 pt-4">
+        <h1 className="text-3xl font-bold tracking-tight">AI Agent Skills</h1>
+        <p className="text-zinc-500">按用途找到合适的技能包，装进 Claude Code 等 Agent 就能用。</p>
       </section>
 
       <section>
-        <h2 className="mb-4 text-lg font-semibold">分类</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {categories.map((c) => (
-            <Link
-              key={c.id}
-              href={`/skills?category=${c.slug}`}
-              className="rounded-lg border border-zinc-200 p-3 hover:border-zinc-400 dark:border-zinc-800"
-            >
-              <div className="font-medium">
-                {c.icon} {c.nameZh}
-              </div>
-              <div className="text-xs text-zinc-500">{c._count.skills} 个 Skills</div>
-            </Link>
-          ))}
-        </div>
+        <SectionTitle title="按分类浏览" />
+        <CategoryGrid categories={categories} />
       </section>
 
       <SkillSection title="官方出品" href="/skills?source=OFFICIAL" skills={official} />
-      <SkillSection title="开源精选（免费）" href="/skills?source=OPEN_SOURCE" skills={openSource} />
+      <SkillSection title="免费开源" href="/skills?source=OPEN_SOURCE" skills={openSource} />
+    </div>
+  );
+}
+
+function SectionTitle({ title, href }: { title: string; href?: string }) {
+  return (
+    <div className="mb-4 flex items-baseline justify-between">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {href && (
+        <Link href={href} className="text-sm text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
+          查看全部 →
+        </Link>
+      )}
     </div>
   );
 }
@@ -47,14 +46,9 @@ export default async function Home() {
 function SkillSection({ title, href, skills }: { title: string; href: string; skills: Awaited<ReturnType<typeof listSkills>> }) {
   return (
     <section>
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <Link href={href} className="text-sm text-zinc-500 hover:underline">
-          查看全部
-        </Link>
-      </div>
+      <SectionTitle title={title} href={href} />
       {skills.length === 0 ? (
-        <p className="text-sm text-zinc-500">暂无内容</p>
+        <p className="text-sm text-zinc-400">暂无内容</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {skills.map((s) => (

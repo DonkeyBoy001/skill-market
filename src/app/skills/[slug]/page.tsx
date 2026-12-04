@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyButton } from "@/components/BuyButton";
+import { Markdown } from "@/components/Markdown";
 import { SOURCE_LABEL } from "@/components/SkillCard";
 import { getSkill } from "@/lib/catalog";
 import { formatPrice } from "@/lib/money";
@@ -15,62 +17,93 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
   const skill = await getSkill((await params).slug);
   if (!skill) notFound();
   const latest = skill.versions[0];
+  const attr = skill.attribution;
 
   return (
-    <div className="grid gap-8 md:grid-cols-[1fr_280px]">
-      <article className="flex flex-col gap-4">
-        <div className="flex items-center gap-2 text-sm text-zinc-500">
-          <span className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{SOURCE_LABEL[skill.source]}</span>
-          <span>{skill.category.nameZh}</span>
-          {skill.tags.map((t) => (
-            <span key={t.tagId}>#{t.tag.name}</span>
-          ))}
-        </div>
-        <h1 className="text-2xl font-bold">{skill.title}</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">{skill.summary}</p>
-        {/* TODO：接入 Markdown 渲染（react-markdown + 安全过滤） */}
-        <div className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-4 text-sm dark:bg-zinc-900">{skill.description}</div>
+    <div className="flex flex-col gap-6">
+      <nav className="text-sm text-zinc-400">
+        <Link href="/skills" className="hover:text-zinc-900 dark:hover:text-white">全部分类</Link>
+        <span className="mx-2">/</span>
+        <Link href={`/skills?category=${skill.category.slug}`} className="hover:text-zinc-900 dark:hover:text-white">
+          {skill.category.icon} {skill.category.nameZh}
+        </Link>
+      </nav>
 
-        {skill.attribution && (
-          <section className="rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-800">
-            <h2 className="mb-2 font-semibold">来源与署名</h2>
-            <p>
-              上游仓库：
-              <a className="underline" href={skill.attribution.upstreamRepo} target="_blank" rel="noreferrer">
-                {skill.attribution.upstreamRepo}
-              </a>
-              {skill.attribution.upstreamPath && ` / ${skill.attribution.upstreamPath}`}
-            </p>
-            {skill.attribution.authors.length > 0 && <p>作者：{skill.attribution.authors.join("、")}</p>}
-            {skill.attribution.copyrightNotice && <p>{skill.attribution.copyrightNotice}</p>}
-            <p>
-              许可证：
-              {skill.attribution.license.url ? (
-                <a className="underline" href={skill.attribution.license.url} target="_blank" rel="noreferrer">
-                  {skill.attribution.license.name}
-                </a>
-              ) : (
-                skill.attribution.license.name
-              )}
-            </p>
-          </section>
-        )}
-      </article>
+      <div className="grid gap-10 md:grid-cols-[1fr_280px]">
+        <article className="flex min-w-0 flex-col gap-6">
+          <header className="flex flex-col gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">{skill.title}</h1>
+            <p className="text-lg text-zinc-500">{skill.summary}</p>
+            {skill.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {skill.tags.map((t) => (
+                  <span key={t.tagId} className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+                    {t.tag.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </header>
 
-      <aside className="flex h-fit flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-        <div className="text-2xl font-bold">{formatPrice(skill.priceCents, skill.currency)}</div>
-        <BuyButton skillId={skill.id} slug={skill.slug} free={skill.priceCents === 0} />
-        <dl className="grid grid-cols-2 gap-y-1 text-sm text-zinc-500">
-          <dt>作者</dt>
-          <dd>{skill.seller.displayName}</dd>
-          <dt>版本</dt>
-          <dd>{latest?.version ?? "-"}</dd>
-          <dt>许可证</dt>
-          <dd>{skill.license.spdxId}</dd>
-          <dt>下载</dt>
-          <dd>{skill.downloadCount}</dd>
-        </dl>
-      </aside>
+          <Markdown>{skill.description}</Markdown>
+
+          {attr && (
+            <section className="rounded-xl bg-zinc-50 p-5 text-sm dark:bg-zinc-900">
+              <h2 className="mb-3 font-semibold">来源与署名</h2>
+              <dl className="grid grid-cols-[4.5rem_1fr] gap-y-1.5 text-zinc-600 dark:text-zinc-400">
+                <dt className="text-zinc-400">上游仓库</dt>
+                <dd className="break-all">
+                  <a className="underline underline-offset-2" href={attr.upstreamRepo} target="_blank" rel="noreferrer">
+                    {attr.upstreamRepo.replace("https://github.com/", "")}
+                  </a>
+                  {attr.upstreamPath && ` / ${attr.upstreamPath}`}
+                </dd>
+                {attr.authors.length > 0 && (
+                  <>
+                    <dt className="text-zinc-400">作者</dt>
+                    <dd>{attr.authors.join("、")}</dd>
+                  </>
+                )}
+                {attr.copyrightNotice && (
+                  <>
+                    <dt className="text-zinc-400">版权</dt>
+                    <dd>{attr.copyrightNotice}</dd>
+                  </>
+                )}
+                <dt className="text-zinc-400">许可证</dt>
+                <dd>
+                  {attr.license.url ? (
+                    <a className="underline underline-offset-2" href={attr.license.url} target="_blank" rel="noreferrer">
+                      {attr.license.name}
+                    </a>
+                  ) : (
+                    attr.license.name
+                  )}
+                </dd>
+              </dl>
+            </section>
+          )}
+        </article>
+
+        <aside className="flex h-fit flex-col gap-4 rounded-xl border border-zinc-200 p-5 md:sticky md:top-20 dark:border-zinc-800">
+          <div className={`text-2xl font-bold ${skill.priceCents === 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+            {formatPrice(skill.priceCents, skill.currency)}
+          </div>
+          <BuyButton skillId={skill.id} slug={skill.slug} free={skill.priceCents === 0} />
+          <dl className="grid grid-cols-2 gap-y-2 border-t border-zinc-100 pt-4 text-sm dark:border-zinc-900">
+            <dt className="text-zinc-400">来源</dt>
+            <dd>{SOURCE_LABEL[skill.source]}</dd>
+            <dt className="text-zinc-400">作者</dt>
+            <dd>{skill.seller.displayName}</dd>
+            <dt className="text-zinc-400">版本</dt>
+            <dd>{latest?.version ?? "-"}</dd>
+            <dt className="text-zinc-400">许可证</dt>
+            <dd>{skill.license.spdxId === "PROPRIETARY" ? "商业授权" : skill.license.spdxId}</dd>
+            <dt className="text-zinc-400">下载</dt>
+            <dd>{skill.downloadCount}</dd>
+          </dl>
+        </aside>
+      </div>
     </div>
   );
 }

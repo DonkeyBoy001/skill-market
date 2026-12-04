@@ -71,16 +71,18 @@ model Seller {
 
 /// 分类，支持两级（parentId）。顶级 8 类见 prisma/seed.ts。
 model Category {
-  id        String     @id @default(cuid())
-  slug      String     @unique
-  nameZh    String
-  nameEn    String
-  icon      String?
-  sortOrder Int        @default(0)
-  parentId  String?
-  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
-  children  Category[] @relation("CategoryTree")
-  skills    Skill[]
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  nameZh      String
+  nameEn      String
+  /// 一句话说明这个分类包含什么，显示在分类卡片和列表页
+  description String?
+  icon        String?
+  sortOrder   Int        @default(0)
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryTree")
+  skills      Skill[]
 }
 
 enum TagKind {
