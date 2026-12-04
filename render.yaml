@@ -12,7 +12,6 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: main
     buildCommand: npm ci && npx prisma migrate deploy && npm run db:seed && npm run build
     startCommand: npm start
     healthCheckPath: /
