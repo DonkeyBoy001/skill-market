@@ -3,6 +3,7 @@ import { getCurrentUser, isGuest } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createOrder, OrderError } from "@/lib/orders";
 import { getGateway, NotImplementedError, PROVIDERS } from "@/lib/payments";
+import { siteOrigin } from "@/lib/site";
 
 const Body = z.object({
   skillIds: z.array(z.string()).min(1).max(20),
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
 
   try {
     const order = await createOrder(user.id, parsed.data.skillIds);
-    const site = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+    const site = siteOrigin(req);
     const result = await gateway.createPayment({
       orderNo: order.orderNo,
       amountCents: order.totalCents,

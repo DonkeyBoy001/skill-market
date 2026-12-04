@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { createSession, safeNext } from "@/lib/session";
+import { siteOrigin } from "@/lib/site";
 
 const STATE_COOKIE = "gh_oauth_state";
 
@@ -10,7 +11,7 @@ type GithubEmail = { email: string; primary: boolean; verified: boolean };
 /** GitHub 授权回调：换 token → 取用户和已验证邮箱 → 找到或创建本站用户 → 登录 */
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? url.origin;
+  const site = siteOrigin(req);
   const fail = (msg: string) => Response.redirect(`${site}/login?error=${encodeURIComponent(msg)}`, 302);
 
   const store = await cookies();
