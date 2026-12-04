@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { fulfillPayment } from "@/lib/orders";
 import { getRealGateway, NotImplementedError, PROVIDER_SLUGS } from "@/lib/payments";
 
@@ -9,6 +10,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ provide
   try {
     const evt = await getRealGateway(provider).parseWebhook(req);
     if (evt.status === "SUCCEEDED") await fulfillPayment({ ...evt, provider });
+    if (evt.status === "FAILED") {
+      await db.payment.updateMany({
+        where: { provider, providerTxnId: evt.providerTxnId, status: "CREATED" },
+        data: { status: "FAILED", rawPayload: JSON.parse(JSON.stringify(evt.raw)) },
+      });
+    }
     // 各渠道要求的应答格式不同（微信要 JSON code，支付宝要纯文本 success），接入时在网关里处理
     return Response.json({ ok: true });
   } catch (e) {
