@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 
-type Provider = "ALIPAY" | "WECHAT_PAY" | "STRIPE";
-const PROVIDERS: { id: Provider; label: string }[] = [
-  { id: "ALIPAY", label: "支付宝" },
-  { id: "WECHAT_PAY", label: "微信支付" },
-  { id: "STRIPE", label: "银行卡 / Stripe" },
-];
+const primary =
+  "rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-50 dark:bg-white dark:text-zinc-900";
 
+/**
+ * 购买 / 领取按钮。付费统一走 Stripe 收银台：银行卡、支付宝、微信支付都在收银台里选。
+ * （直连微信支付 / 支付宝接口需要国内商户资质，接入后再在这里加按钮。）
+ */
 export function BuyButton({ skillId, slug, free }: { skillId: string; slug: string; free: boolean }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,8 +22,12 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
         headers: { "content-type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
       });
-      const data = await res.json();
-      if (!res.ok) return setMsg(data.error ?? "出错了");
+      if (res.status === 401) {
+        window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+        return null;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setMsg(data.error ?? "出错了，请稍后再试"), null;
       return data;
     } finally {
       setBusy(false);
@@ -36,7 +40,7 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
         <button
           disabled={busy}
           onClick={async () => (await call(`/api/skills/${slug}/claim`)) && setMsg("已加入你的 Skills")}
-          className="rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+          className={primary}
         >
           免费获取
         </button>
@@ -47,27 +51,19 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-zinc-400">选择支付方式</p>
-      {PROVIDERS.map((p, i) => (
-        <button
-          key={p.id}
-          disabled={busy}
-          onClick={async () => {
-            const data = await call("/api/checkout", { skillIds: [skillId], provider: p.id });
-            if (!data) return;
-            // TODO：qrcode（微信扫码弹窗）与 client_secret（Stripe Elements）
-            if (data.action.type === "redirect") window.location.href = data.action.url;
-            else setMsg(`暂不支持的支付动作：${data.action.type}`);
-          }}
-          className={`rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:opacity-50 ${
-            i === 0
-              ? "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900"
-              : "border border-zinc-200 hover:border-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-400"
-          }`}
-        >
-          {p.label}
-        </button>
-      ))}
+      <button
+        disabled={busy}
+        onClick={async () => {
+          const data = await call("/api/checkout", { skillIds: [skillId], provider: "STRIPE" });
+          if (!data) return;
+          if (data.action.type === "redirect") window.location.href = data.action.url;
+          else setMsg(`暂不支持的支付动作：${data.action.type}`);
+        }}
+        className={primary}
+      >
+        {busy ? "正在跳转…" : "立即购买"}
+      </button>
+      <p className="text-center text-xs text-zinc-400">支持银行卡 · 支付宝 · 微信支付</p>
       {msg && <p className="text-sm text-red-500">{msg}</p>}
     </div>
   );

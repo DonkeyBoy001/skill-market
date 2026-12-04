@@ -11,7 +11,8 @@ AI Agent Skills 商店：售卖官方自营 Skills，同时免费展示精选开
 | 数据库 | **PostgreSQL 16** | 订单/支付需要事务；支持数组、JSON 字段 |
 | ORM | Prisma 6 | 类型安全，迁移管理清晰 |
 | 校验 | zod | API 入参校验 |
-| 支付 | Stripe / 微信支付 / 支付宝（统一网关接口，目前为占位） | 见 `src/lib/payments` |
+| 登录 | 邮箱密码 + GitHub OAuth，自建会话（库里只存 token 哈希） | 见 `src/lib/session.ts` |
+| 支付 | Stripe Checkout（银行卡 / 支付宝 / 微信支付）；直连微信 / 支付宝接口为占位 | 见 `src/lib/payments` |
 
 ## 本地启动
 
@@ -28,7 +29,7 @@ npm run dev          # http://localhost:3000
 
 ### 开发时模拟登录和支付
 
-- 登录尚未接入。开发环境在浏览器设置 cookie `dev_user_email=buyer@example.com`（或请求头 `x-dev-user-email`）即可模拟种子数据里的测试买家。
+- 登录：访问 `/login` 用邮箱注册即可。开发环境也可在浏览器设置 cookie `dev_user_email=buyer@example.com`（或请求头 `x-dev-user-email`）模拟种子数据里的测试买家。
 - 支付渠道没配置密钥时，开发环境自动走 **mock 渠道**：下单后跳转到 `/api/payments/mock/complete`，直接标记为已支付并发放下载权限。生产环境不会启用 mock。
 
 ## 目录结构
@@ -51,9 +52,11 @@ src/
     orders.ts          下单、支付履约（幂等）
     licensing.ts       开源许可证上架规则
     money.ts           金额格式化、抽成拆分
-    auth.ts            当前用户（占位）
+    auth.ts            当前用户（真实会话，开发/演示模式下可模拟）
+    session.ts         登录会话 cookie
+    password.ts        密码哈希（scrypt）
     payments/          支付网关：stripe / wechat / alipay / mock
 tests/                 单元测试
 ```
 
-架构说明、数据模型和后续路线见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+架构说明、数据模型和后续路线见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。上线前配置登录和收款见 [docs/SETUP_AUTH_PAYMENTS.md](docs/SETUP_AUTH_PAYMENTS.md)。
