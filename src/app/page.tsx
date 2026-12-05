@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { SkillCard } from "@/components/SkillCard";
-import { listCategories, listLatestOpenSource, listPopularOpenSource, listSkills } from "@/lib/catalog";
+import { Icon } from "@/components/Icons";
+import { countSkills, listCategories, listLatestOpenSource, listPopularOpenSource, listSkills } from "@/lib/catalog";
 import type { Dict, Locale } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n-server";
 
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const { locale, t } = await getDict();
-  const [categories, official, popular, latest] = await Promise.all([
+  const [total, categories, official, popular, latest] = await Promise.all([
+    countSkills(),
     listCategories(),
     listSkills({ source: "OFFICIAL", take: 6 }),
     listPopularOpenSource(6),
@@ -18,9 +20,38 @@ export default async function Home() {
 
   return (
     <div className="flex flex-col gap-14">
-      <section className="flex flex-col gap-2 pt-4">
-        <h1 className="text-3xl font-bold tracking-tight">{t.heroTitle}</h1>
-        <p className="text-zinc-500">{t.heroSubtitle}</p>
+      <section className="flex flex-col items-center gap-6 border-b border-zinc-100 pb-14 pt-8 text-center dark:border-zinc-900 sm:pt-14">
+        <span className="rounded-full border border-zinc-200 px-3 py-1 text-xs text-zinc-500 dark:border-zinc-800">
+          {t.statSkills(total)} · {t.statCategories} · {t.statDaily}
+        </span>
+        <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">{t.heroTitleBig}</h1>
+        <p className="max-w-2xl text-base leading-relaxed text-zinc-500 sm:text-lg">{t.heroLead}</p>
+        <form action="/skills" role="search" className="relative w-full max-w-xl">
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+          <input
+            name="q"
+            type="search"
+            placeholder={t.heroSearchPlaceholder}
+            aria-label={t.heroSearchPlaceholder}
+            enterKeyHint="search"
+            className="w-full rounded-xl border border-zinc-300 bg-white py-3.5 pl-12 pr-24 text-base shadow-sm outline-none transition focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-400"
+          />
+          <button className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900">
+            {t.searchPlaceholder.split(" ")[0]}
+          </button>
+        </form>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-zinc-500">
+          <span className="text-zinc-400">{t.popularSearches}</span>
+          {(locale === "en" ? ["SEO", "PDF", "Code review", "Copywriting", "Data"] : ["小红书", "SEO", "PDF", "代码审查", "数据分析"]).map((q) => (
+            <Link
+              key={q}
+              href={`/skills?q=${encodeURIComponent(q)}`}
+              className="rounded-full border border-zinc-200 px-3 py-1 hover:border-zinc-900 hover:text-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-400 dark:hover:text-white"
+            >
+              {q}
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section>

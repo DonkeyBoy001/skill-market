@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { SkillSource } from "@prisma/client";
+import { Icon } from "@/components/Icons";
+import { SearchBox } from "@/components/SearchBox";
 import { SkillCard } from "@/components/SkillCard";
 import { listCategories, listSkills } from "@/lib/catalog";
 import { categoryDescription, categoryName, type Dict } from "@/lib/i18n";
@@ -38,7 +40,7 @@ export default async function SkillsPage({
   const { locale, t } = await getDict();
   const SOURCES = sources(t);
   const source = SOURCES.find((s) => s.id && s.id === sp.source)?.id;
-  const sort = sp.sort === "latest" ? "latest" : undefined;
+  const sort = sp.sort === "latest" || sp.sort === "popular" ? sp.sort : undefined;
   const limit = Math.min(Math.max(Number(sp.limit) || PAGE, PAGE), 960);
   const [categories, rows] = await Promise.all([
     listCategories(),
@@ -77,7 +79,7 @@ export default async function SkillsPage({
                   : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
               }`}
             >
-              {c.icon && <span>{c.icon}</span>}
+              {c.slug && <Icon name={c.slug} fallback={c.icon} className="h-4 w-4 opacity-80" />}
               <span>{c.name}</span>
               <span className={`ml-auto pl-2 text-xs ${active ? "opacity-70" : "text-zinc-400"}`}>{c.count}</span>
             </Link>
@@ -88,10 +90,16 @@ export default async function SkillsPage({
       <div className="min-w-0 flex-1">
         <header className="mb-6 flex flex-col gap-1">
           <h1 className="text-2xl font-bold tracking-tight">
-            {current ? `${current.icon} ${categoryName(current, locale)}` : t.allSkills}
+            {current ? categoryName(current, locale) : t.allSkills}
           </h1>
           {current && categoryDescription(current, locale) && <p className="text-sm text-zinc-500">{categoryDescription(current, locale)}</p>}
           {sp.q && <p className="text-sm text-zinc-500">{t.searchFor(sp.q)}</p>}
+          <SearchBox
+            placeholder={t.heroSearchPlaceholder}
+            defaultValue={sp.q}
+            hidden={{ category: sp.category, source, sort }}
+            className="mt-3 max-w-md"
+          />
         </header>
 
         <div className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-zinc-100 text-sm dark:border-zinc-900">
@@ -106,16 +114,42 @@ export default async function SkillsPage({
               {s.label}
             </Link>
           ))}
-          <Link
-            href={link({ sort: sort ? undefined : "latest" })}
-            className="ml-auto whitespace-nowrap px-1 py-2 text-xs text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-          >
-            {sort ? `${t.sortLatest} ✓` : t.sortLatest}
-          </Link>
+          <div className="ml-auto flex items-center gap-1 whitespace-nowrap py-2 text-xs text-zinc-400">
+            <span className="hidden sm:inline">{t.resultsCount(skills.length, hasMore)} ·</span>
+            <span>{t.sortBy}</span>
+            {([undefined, "popular", "latest"] as const).map((k) => (
+              <Link
+                key={k ?? "default"}
+                href={link({ sort: k })}
+                className={`rounded px-1.5 py-0.5 ${k === sort ? "bg-zinc-100 font-medium text-zinc-900 dark:bg-zinc-800 dark:text-white" : "hover:text-zinc-900 dark:hover:text-white"}`}
+              >
+                {k === "popular" ? t.sortPopular : k === "latest" ? t.sortLatest : t.sortRelevant}
+              </Link>
+            ))}
+          </div>
         </div>
 
         {skills.length === 0 ? (
-          <p className="py-16 text-center text-sm text-zinc-400">{t.noSkills}</p>
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <p className="font-medium">{sp.q ? t.noResultsTitle(sp.q) : t.noSkills}</p>
+            {sp.q && (
+              <>
+                <p className="text-sm text-zinc-500">{t.noResultsHint}</p>
+                <div className="flex max-w-lg flex-wrap justify-center gap-2">
+                  {categories.map((c) => (
+                    <Link
+                      key={c.slug}
+                      href={`/skills?category=${c.slug}`}
+                      className="flex items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-600 hover:border-zinc-900 dark:border-zinc-800 dark:text-zinc-400"
+                    >
+                      <Icon name={c.slug} fallback={c.icon} className="h-3.5 w-3.5" />
+                      {categoryName(c, locale)}
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {skills.map((s) => (
