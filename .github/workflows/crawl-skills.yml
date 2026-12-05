@@ -1,6 +1,7 @@
 # 每天自动抓取 GitHub 上最新的公开 Agent Skills，写入数据库（网站首页「最新收录」「热门推荐」）。
 # 公开仓库的 GitHub Actions 免费；GITHUB_TOKEN 由 GitHub 自动提供，不用自己建。
 # 只需要在仓库 Settings → Secrets and variables → Actions 里添加一个 secret：DATABASE_URL（Neon 连接串）。
+# 可选：再加一个 secret TRANSLATE_API_KEY（阿里云百炼 API Key），每天会把英文 Skill 的标题和简介自动翻成中文。
 # 也可以在 Actions 页面手动点 "Run workflow" 立即跑一次。
 name: Crawl skills
 
@@ -56,3 +57,10 @@ jobs:
           CRAWL_MIN_STARS: ${{ vars.CRAWL_MIN_STARS }}
           CRAWL_AUTO_PUBLISH: ${{ vars.CRAWL_AUTO_PUBLISH }}
         run: npm run crawl
+      - name: Translate to Chinese
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
+          TRANSLATE_BASE_URL: ${{ vars.TRANSLATE_BASE_URL }}
+          TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL }}
+        run: npm run translate

@@ -28,3 +28,11 @@ export function isGuest(user: { email: string } | null): boolean {
 export function isGithubLoginEnabled(): boolean {
   return Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
 }
+
+/** 只读版的当前用户：和 getCurrentUser 一样，但演示模式下不会为了看页面去新建游客账号（避免每次浏览都写库） */
+export async function getViewer() {
+  const user = await getSessionUser();
+  if (user || !allowMocks()) return user;
+  const email = (await headers()).get("x-dev-user-email") ?? (await cookies()).get(DEMO_COOKIE)?.value;
+  return email ? db.user.findUnique({ where: { email } }) : null;
+}

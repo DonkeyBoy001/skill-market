@@ -16,6 +16,8 @@ type Initial = {
   titleEn: string;
   summaryEn: string;
   descriptionEn: string;
+  coverId?: string;
+  screenshotIds: string[];
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   nextVersion: string;
   latestVersion?: string;
@@ -115,6 +117,37 @@ export function SkillForm({ categories, initial }: { categories: { slug: string;
             <input name="priceUsd" type="number" min="0" step="0.01" defaultValue={initial?.priceUsd} placeholder="如 4.99" className={input} />
           </Field>
         )}
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="封面图（可选）" hint="建议 1200×630，PNG / JPG / WebP，不超过 1 MB。上传新的会替换旧的。">
+          {initial?.coverId && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/api/images/${initial.coverId}`} alt="" className="aspect-[1200/630] w-full rounded-lg border border-zinc-200 object-cover dark:border-zinc-800" />
+          )}
+          <input name="cover" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="text-sm" />
+          {initial?.coverId && (
+            <span className="flex items-center gap-2 text-xs text-zinc-500">
+              <input type="checkbox" name="removeCover" value="1" /> 删除封面
+            </span>
+          )}
+        </Field>
+        <Field label="效果截图（可选，最多 6 张）" hint="可一次选多张，会追加在已有截图后面。">
+          {initial && initial.screenshotIds.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {initial.screenshotIds.map((id) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={id} src={`/api/images/${id}`} alt="" className="aspect-video w-full rounded border border-zinc-200 object-cover dark:border-zinc-800" />
+              ))}
+            </div>
+          )}
+          <input name="screenshots" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" className="text-sm" />
+          {initial && initial.screenshotIds.length > 0 && (
+            <span className="flex items-center gap-2 text-xs text-zinc-500">
+              <input type="checkbox" name="clearScreenshots" value="1" /> 清空已有截图
+            </span>
+          )}
+        </Field>
       </div>
 
       <Field label="状态">

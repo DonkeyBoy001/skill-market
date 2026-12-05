@@ -21,7 +21,7 @@ export default async function AccountPage() {
   const [entitlements, orders] = await Promise.all([
     db.entitlement.findMany({
       where: { userId: user.id },
-      include: { skill: { select: { title: true, slug: true, summary: true, titleEn: true, summaryEn: true } } },
+      include: { skill: { select: { title: true, slug: true, summary: true, titleEn: true, summaryEn: true, titleZh: true, summaryZh: true } } },
       orderBy: { createdAt: "desc" },
     }),
     db.order.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20 }),
@@ -41,7 +41,13 @@ export default async function AccountPage() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t.mySkills}</h2>
+        <div>
+          <h2 className="font-semibold">{t.mySkills}</h2>
+          <p className="mt-1 text-xs text-zinc-500">
+            {t.installHintAccount}{" "}
+            <Link href="/guide" className="underline underline-offset-2">{t.guide}</Link>
+          </p>
+        </div>
         {entitlements.length === 0 ? (
           <p className="text-sm text-zinc-500">
             {t.noSkillsYet} <Link href="/skills" className="underline">{t.browse}</Link>
@@ -56,12 +62,20 @@ export default async function AccountPage() {
                   </Link>
                   <p className="truncate text-sm text-zinc-500">{skillText(e.skill, locale).summary}</p>
                 </div>
+                <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={`/skills/${e.skill.slug}#reviews`}
+                  className="text-sm text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline dark:hover:text-white"
+                >
+                  {t.rateIt}
+                </Link>
                 <a
                   href={`/api/download/${e.skill.slug}`}
                   className="shrink-0 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm hover:border-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-400"
                 >
                   {t.download}
                 </a>
+                </div>
               </li>
             ))}
           </ul>

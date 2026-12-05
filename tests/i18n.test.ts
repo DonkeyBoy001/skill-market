@@ -46,3 +46,10 @@ test("USD price is used only in English, for CNY skills that set one", () => {
   assert.deepEqual(skillPrice({ ...cny, priceUsdCents: null }, "en"), { cents: 2900, currency: "CNY" });
   assert.deepEqual(skillPrice({ ...cny, priceCents: 0 }, "en"), { cents: 0, currency: "CNY" });
 });
+
+test("Chinese UI prefers the Chinese translation of an English skill", () => {
+  const s = { title: "Frontend Design", summary: "Build UIs", titleZh: "前端设计", summaryZh: null };
+  assert.equal(skillText(s, "zh").title, "前端设计");
+  assert.equal(skillText(s, "zh").summary, "Build UIs");
+  assert.equal(skillText(s, "en").title, "Frontend Design");
+});

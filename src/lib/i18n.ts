@@ -150,6 +150,20 @@ const zh = {
   footerBrowse: "浏览",
   footerHelp: "帮助",
   starsShort: (n: string) => `★ ${n}`,
+  ratingShort: (avg: number, n: number) => `${avg.toFixed(1)} 分 · ${n} 条评价`,
+  reviews: "买家评价",
+  noReviews: "还没有评价。",
+  writeReview: "写评价",
+  yourRating: "你的评分",
+  reviewPlaceholder: "说说效果怎么样（可选）",
+  submitReview: "提交评价",
+  reviewSaved: "感谢评价！",
+  reviewNeedOwn: "购买或领取后可以评价。",
+  screenshots: "效果截图",
+  anonymous: "匿名用户",
+  installHintAccount: "下载后解压到 ~/.claude/skills/，重启 Claude Code 即可使用。",
+  viewDetails: "查看",
+  rateIt: "评价",
 
   categoryDescription: {} as Record<string, string>, // 中文用数据库里的描述
   /** 英文界面下按 HTTP 状态码给出的提示；中文直接显示后端返回的文字 */
@@ -274,6 +288,20 @@ const en: Dict = {
   footerBrowse: "Browse",
   footerHelp: "Help",
   starsShort: (n: string) => `★ ${n}`,
+  ratingShort: (avg: number, n: number) => `${avg.toFixed(1)} · ${n} ${n === 1 ? "review" : "reviews"}`,
+  reviews: "Reviews",
+  noReviews: "No reviews yet.",
+  writeReview: "Write a review",
+  yourRating: "Your rating",
+  reviewPlaceholder: "How did it work for you? (optional)",
+  submitReview: "Submit review",
+  reviewSaved: "Thanks for your review!",
+  reviewNeedOwn: "Buy or claim this skill to leave a review.",
+  screenshots: "Screenshots",
+  anonymous: "Anonymous",
+  installHintAccount: "Unzip into ~/.claude/skills/ and restart Claude Code to use it.",
+  viewDetails: "View",
+  rateIt: "Review",
 
   categoryDescription: {
     development: "Coding, debugging, testing, deployment",
@@ -323,14 +351,16 @@ type LocalizableSkill = {
   titleEn?: string | null;
   summaryEn?: string | null;
   descriptionEn?: string | null;
+  titleZh?: string | null;
+  summaryZh?: string | null;
 };
 
-/** Skill 的标题 / 介绍：英文界面优先用英文版，没填就用原文 */
+/** Skill 的标题 / 介绍：英文界面优先用英文版，中文界面优先用中文版（如自动翻译的），没有就用原文 */
 export function skillText<S extends LocalizableSkill>(s: S, locale: Locale) {
   const en = locale === "en";
   return {
-    title: (en && s.titleEn) || s.title,
-    summary: (en && s.summaryEn) || s.summary,
+    title: (en ? s.titleEn : s.titleZh) || s.title,
+    summary: (en ? s.summaryEn : s.summaryZh) || s.summary,
     description: (en && s.descriptionEn) || s.description || "",
   };
 }

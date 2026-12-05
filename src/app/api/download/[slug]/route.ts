@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
 
   const skill = await db.skill.findFirst({
     where: { slug: (await params).slug, status: "PUBLISHED" },
-    include: { versions: { where: { isLatest: true }, take: 1 } },
+    include: { versions: { where: { isLatest: true }, take: 1 }, attribution: true },
   });
   const version = skill?.versions[0];
   if (!skill || !version) return Response.json({ error: "未找到可下载版本" }, { status: 404 });
@@ -36,5 +36,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
       },
     });
   }
-  return Response.json({ version: version.version, fileKey: version.fileKey, url: null, todo: "对象存储未接入" });
+  // 开源 Skill 没有存文件：跳到 GitHub 上的源目录
+  const attr = skill.attribution;
+  if (attr?.upstreamRepo.startsWith("https://github.com/")) {
+    const path = attr.upstreamPath ? `/tree/${attr.upstreamCommit ?? "HEAD"}/${attr.upstreamPath}` : "";
+    return Response.redirect(`${attr.upstreamRepo}${path}`, 302);
+  }
+  return Response.json({ error: "文件暂不可下载" }, { status: 404 });
 }
