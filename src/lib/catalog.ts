@@ -1,7 +1,17 @@
+import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import type { Prisma, SkillSource } from "@prisma/client";
 
-export async function listCategories() {
+/**
+ * 首页 / 列表页的数据缓存 60 秒：数据库在美国东部，网站在美国西部，每次都查会慢。
+ * 后台保存 Skill 时会立刻清掉缓存（revalidateTag(CATALOG_TAG)）；爬虫新收录的 Skill 最多 1 分钟后出现。
+ * 注意：缓存会把 Date 变成字符串，这里返回的数据不要依赖 Date 方法。
+ */
+export const CATALOG_TAG = "catalog";
+const cached = <A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string) =>
+  unstable_cache(fn, [key], { revalidate: 60, tags: [CATALOG_TAG] });
+
+async function listCategoriesRaw() {
   return db.category.findMany({
     where: { parentId: null },
     orderBy: { sortOrder: "asc" },
@@ -11,13 +21,20 @@ export async function listCategories() {
 
 export type SkillQuery = { category?: string; source?: SkillSource; q?: string; take?: number; sort?: "latest" };
 
-export async function listSkills({ category, source, q, take = 48, sort }: SkillQuery = {}) {
+async function listSkillsRaw({ category, source, q, take = 48, sort }: SkillQuery = {}) {
   const where: Prisma.SkillWhereInput = {
     status: "PUBLISHED",
     ...(category ? { category: { slug: category } } : {}),
     ...(source ? { source } : {}),
     ...(q
-      ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { summary: { contains: q, mode: "insensitive" } }] }
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" } },
+            { summary: { contains: q, mode: "insensitive" } },
+            { titleEn: { contains: q, mode: "insensitive" } },
+            { summaryEn: { contains: q, mode: "insensitive" } },
+          ],
+        }
       : {}),
   };
   return db.skill.findMany({
@@ -38,12 +55,12 @@ const cardInclude = {
 } satisfies Prisma.SkillInclude;
 
 /** 最新收录：爬虫最近新加入的开源 Skill（按上架时间倒序） */
-export function listLatestOpenSource(take = 6) {
+function listLatestOpenSourceRaw(take = 6) {
   return listOpenSourceMixed([{ publishedAt: "desc" }, { createdAt: "desc" }], take);
 }
 
 /** 热门推荐：按上游仓库 star 数排序 */
-export function listPopularOpenSource(take = 6) {
+function listPopularOpenSourceRaw(take = 6) {
   return listOpenSourceMixed([{ attribution: { stars: "desc" } }, { downloadCount: "desc" }], take);
 }
 
@@ -65,6 +82,11 @@ async function listOpenSourceMixed(orderBy: Prisma.SkillOrderByWithRelationInput
     })
     .slice(0, take);
 }
+
+export const listCategories = cached(listCategoriesRaw, "listCategories");
+export const listSkills = cached(listSkillsRaw, "listSkills");
+export const listLatestOpenSource = cached(listLatestOpenSourceRaw, "listLatestOpenSource");
+export const listPopularOpenSource = cached(listPopularOpenSourceRaw, "listPopularOpenSource");
 
 export async function getSkill(slug: string) {
   return db.skill.findFirst({

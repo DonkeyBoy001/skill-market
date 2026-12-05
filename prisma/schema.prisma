@@ -196,6 +196,10 @@ model Skill {
   title       String
   summary     String // 一句话介绍，列表页使用
   description String // Markdown 详情
+  /// 英文版（可选）。英文界面优先显示，没填就显示上面的原文
+  titleEn       String?
+  summaryEn     String?
+  descriptionEn String?
   coverUrl    String?
   source      SkillSource
   status      SkillStatus @default(DRAFT)
@@ -203,6 +207,8 @@ model Skill {
   /// 0 表示免费。开源 Skill 恒为 0。
   priceCents Int      @default(0)
   currency   Currency @default(CNY)
+  /// 给海外买家的美元价格（可选，单位美分）。主币种是人民币时，英文界面显示并按这个价格收美元
+  priceUsdCents Int?
 
   sellerId   String
   seller     Seller   @relation(fields: [sellerId], references: [id])

@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import type { PaymentProvider } from "@prisma/client";
 import { db } from "./db";
-import { splitAmount } from "./money";
+import type { Locale } from "./i18n";
+import { skillPrice, splitAmount } from "./money";
 
 export class OrderError extends Error {}
 
@@ -11,8 +12,11 @@ function newOrderNo() {
   return `SM${d}${randomBytes(4).toString("hex").toUpperCase()}`;
 }
 
-/** 创建待支付订单。v1 一次只能用一种币种结算。 */
-export async function createOrder(userId: string, skillIds: string[]) {
+/**
+ * 创建待支付订单。v1 一次只能用一种币种结算。
+ * 价格按买家看到的语言取：英文界面且 Skill 填了美元价格时按美元收（见 skillPrice）。
+ */
+export async function createOrder(userId: string, skillIds: string[], locale: Locale = "zh") {
   const ids = [...new Set(skillIds)];
   if (ids.length === 0) throw new OrderError("购物车为空");
 
@@ -23,24 +27,23 @@ export async function createOrder(userId: string, skillIds: string[]) {
   if (skills.length !== ids.length) throw new OrderError("部分 Skill 不存在或已下架");
   if (skills.some((s) => s.priceCents === 0)) throw new OrderError("免费 Skill 请直接领取");
 
-  const currencies = new Set(skills.map((s) => s.currency));
+  const prices = new Map(skills.map((s) => [s.id, skillPrice(s, locale)]));
+  const currencies = new Set([...prices.values()].map((p) => p.currency));
   if (currencies.size > 1) throw new OrderError("暂不支持混合币种结算");
 
   const owned = await db.entitlement.findMany({ where: { userId, skillId: { in: ids } } });
   if (owned.length) throw new OrderError("已购买过其中的 Skill");
 
-  const items = skills.map((s) => ({
-    skillId: s.id,
-    sellerId: s.sellerId,
-    priceCents: s.priceCents,
-    ...splitAmount(s.priceCents, s.seller.commissionBps),
-  }));
+  const items = skills.map((s) => {
+    const priceCents = prices.get(s.id)!.cents;
+    return { skillId: s.id, sellerId: s.sellerId, priceCents, ...splitAmount(priceCents, s.seller.commissionBps) };
+  });
 
   return db.order.create({
     data: {
       orderNo: newOrderNo(),
       userId,
-      currency: skills[0].currency,
+      currency: prices.get(skills[0].id)!.currency,
       totalCents: items.reduce((sum, i) => sum + i.priceCents, 0),
       items: { create: items },
     },

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getCurrentUser, isGuest } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getLocale } from "@/lib/i18n-server";
 import { createOrder, OrderError } from "@/lib/orders";
 import { getGateway, NotImplementedError, PROVIDERS } from "@/lib/payments";
 import { siteOrigin } from "@/lib/site";
@@ -23,13 +24,14 @@ export async function POST(req: Request) {
   if (!gateway.isConfigured()) return Response.json({ error: "该支付方式暂未开通" }, { status: 503 });
 
   try {
-    const order = await createOrder(user.id, parsed.data.skillIds);
+    const locale = await getLocale();
+    const order = await createOrder(user.id, parsed.data.skillIds, locale);
     const site = siteOrigin(req);
     const result = await gateway.createPayment({
       orderNo: order.orderNo,
       amountCents: order.totalCents,
       currency: order.currency,
-      description: `Skill Market 订单 ${order.orderNo}`,
+      description: locale === "en" ? `Skill Market order ${order.orderNo}` : `Skill Market 订单 ${order.orderNo}`,
       returnUrl: `${site}/orders/${order.orderNo}`,
       notifyUrl: `${site}/api/webhooks/${provider === "WECHAT_PAY" ? "wechat" : provider.toLowerCase()}`,
       customerEmail: isGuest(user) ? undefined : user.email,

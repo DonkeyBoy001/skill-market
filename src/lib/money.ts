@@ -11,3 +11,14 @@ export function splitAmount(priceCents: number, commissionBps: number) {
   const platformFeeCents = Math.floor((priceCents * commissionBps) / 10_000);
   return { platformFeeCents, sellerAmountCents: priceCents - platformFeeCents };
 }
+
+/** 给当前语言显示 / 收款用的价格：英文界面且填了美元价格时用美元，否则用主价格 */
+export function skillPrice(
+  s: { priceCents: number; currency: Currency; priceUsdCents?: number | null },
+  locale: Locale,
+): { cents: number; currency: Currency } {
+  if (s.priceCents > 0 && locale === "en" && s.currency !== "USD" && s.priceUsdCents && s.priceUsdCents > 0) {
+    return { cents: s.priceUsdCents, currency: "USD" };
+  }
+  return { cents: s.priceCents, currency: s.currency };
+}

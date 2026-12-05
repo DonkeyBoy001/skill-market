@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { skillText } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n-server";
 import { formatPrice } from "@/lib/money";
 import { fulfillPayment } from "@/lib/orders";
@@ -27,7 +28,7 @@ export default async function OrderPage({
   const load = () =>
     db.order.findUnique({
       where: { orderNo },
-      include: { items: { include: { skill: { select: { title: true, slug: true } } } } },
+      include: { items: { include: { skill: { select: { title: true, slug: true, summary: true, titleEn: true } } } } },
     });
   let order = await load();
   if (!order || order.userId !== user.id) notFound();
@@ -51,7 +52,7 @@ export default async function OrderPage({
         {order.items.map((i) => (
           <li key={i.id} className="flex justify-between p-3">
             <Link href={`/skills/${i.skill.slug}`} className="underline">
-              {i.skill.title}
+              {skillText(i.skill, locale).title}
             </Link>
             <span>{formatPrice(i.priceCents, order.currency, locale)}</span>
           </li>

@@ -263,3 +263,22 @@ export function apiErrorMessage(locale: Locale, status: number, serverMsg?: stri
   if (locale === "zh") return serverMsg || zh.genericError;
   return en.apiErrors[status] ?? en.genericError;
 }
+
+type LocalizableSkill = {
+  title: string;
+  summary: string;
+  description?: string;
+  titleEn?: string | null;
+  summaryEn?: string | null;
+  descriptionEn?: string | null;
+};
+
+/** Skill 的标题 / 介绍：英文界面优先用英文版，没填就用原文 */
+export function skillText<S extends LocalizableSkill>(s: S, locale: Locale) {
+  const en = locale === "en";
+  return {
+    title: (en && s.titleEn) || s.title,
+    summary: (en && s.summaryEn) || s.summary,
+    description: (en && s.descriptionEn) || s.description || "",
+  };
+}
