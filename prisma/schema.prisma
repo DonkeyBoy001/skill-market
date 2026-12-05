@@ -200,6 +200,9 @@ model Skill {
   titleEn       String?
   summaryEn     String?
   descriptionEn String?
+  /// 中文版（可选）。英文开源 Skill 由翻译脚本自动生成（scripts/translate-skills.ts），中文界面优先显示
+  titleZh       String?
+  summaryZh     String?
   coverUrl    String?
   source      SkillSource
   status      SkillStatus @default(DRAFT)
@@ -223,6 +226,11 @@ model Skill {
   orderItems   OrderItem[]
   entitlements Entitlement[]
   reviews      Review[]
+  images       SkillImage[]
+
+  /// 评分汇总（写评价时更新），列表页不用每次统计
+  ratingAvg   Float?
+  ratingCount Int    @default(0)
 
   downloadCount Int       @default(0)
   publishedAt   DateTime?
@@ -250,6 +258,27 @@ model SkillVersion {
   downloads Download[]
 
   @@unique([skillId, version])
+}
+
+enum SkillImageKind {
+  COVER
+  SCREENSHOT
+}
+
+/// Skill 封面和效果截图。还没接对象存储，先存数据库（每张限 1 MB）。
+model SkillImage {
+  id        String         @id @default(cuid())
+  skillId   String
+  skill     Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  kind      SkillImageKind
+  mime      String
+  data      Bytes
+  width     Int?
+  height    Int?
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+
+  @@index([skillId, kind, sortOrder])
 }
 
 // ───────────────────────── 订单与支付 ─────────────────────────

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isAdmin } from "@/lib/admin";
 import { CATALOG_TAG } from "@/lib/catalog";
 import { db } from "@/lib/db";
+import { ImageError, MAX_SCREENSHOTS, readImageFile } from "@/lib/images";
 import { readSkillPackage, slugify } from "@/lib/skill-package";
 
 const Form = z.object({
@@ -35,6 +36,21 @@ export async function POST(req: Request) {
   } catch (e) {
     return fail((e as Error).message);
   }
+
+  // 封面（替换）和效果截图（追加，可选择先清空）
+  const coverFile = form.get("cover");
+  const shotFiles = form.getAll("screenshots").filter((f): f is File => f instanceof File && f.size > 0);
+  let cover: Awaited<ReturnType<typeof readImageFile>> | undefined;
+  const shots: Awaited<ReturnType<typeof readImageFile>>[] = [];
+  try {
+    if (coverFile instanceof File && coverFile.size > 0) cover = await readImageFile(coverFile, "封面");
+    for (const f of shotFiles) shots.push(await readImageFile(f, `截图 ${f.name} `));
+  } catch (e) {
+    if (e instanceof ImageError) return fail(e.message);
+    throw e;
+  }
+  const removeCover = form.get("removeCover") === "1";
+  const clearShots = form.get("clearScreenshots") === "1";
 
   // 新建时，没填的名称/简介/网址名用 SKILL.md 里的 name / description 补上
   if (!raw.id && pkg) {
@@ -84,6 +100,19 @@ export async function POST(req: Request) {
       const skill = existing
         ? await tx.skill.update({ where: { id: existing.id }, data })
         : await tx.skill.create({ data: { ...data, source: "OFFICIAL", sellerId: seller.id, licenseId: license.id } });
+      if (cover || removeCover) await tx.skillImage.deleteMany({ where: { skillId: skill.id, kind: "COVER" } });
+      if (cover) {
+        const { data, mime, width, height } = cover;
+        await tx.skillImage.create({ data: { skillId: skill.id, kind: "COVER", data, mime, width, height } });
+      }
+      if (clearShots) await tx.skillImage.deleteMany({ where: { skillId: skill.id, kind: "SCREENSHOT" } });
+      if (shots.length) {
+        const existingShots = await tx.skillImage.count({ where: { skillId: skill.id, kind: "SCREENSHOT" } });
+        if (existingShots + shots.length > MAX_SCREENSHOTS) throw new Error(`效果截图最多 ${MAX_SCREENSHOTS} 张，可勾选「清空已有截图」后重新上传`);
+        for (const [i, { data, mime, width, height }] of shots.entries()) {
+          await tx.skillImage.create({ data: { skillId: skill.id, kind: "SCREENSHOT", data, mime, width, height, sortOrder: existingShots + i } });
+        }
+      }
       if (pkg) {
         const dup = await tx.skillVersion.findUnique({ where: { skillId_version: { skillId: skill.id, version: f.version } } });
         if (dup) throw new Error(`版本 ${f.version} 已存在，请换一个版本号`);

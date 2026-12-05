@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Category, Currency, License, SkillSource } from "@prisma/client";
 import { Icon } from "@/components/Icons";
+import { imageUrl } from "@/lib/images";
 import { categoryName, skillText, type Dict, type Locale } from "@/lib/i18n";
 import { formatPrice, skillPrice } from "@/lib/money";
 
@@ -19,6 +20,11 @@ type Props = {
     license: License;
     seller: { displayName: string };
     attribution?: { stars: number; upstreamRepo: string } | null;
+    images?: { id: string }[];
+    titleZh?: string | null;
+    summaryZh?: string | null;
+    ratingAvg?: number | null;
+    ratingCount?: number;
   };
   showCategory?: boolean;
   locale: Locale;
@@ -55,8 +61,17 @@ export function SkillCard({ skill, showCategory = true, locale, t }: Props) {
   return (
     <Link
       href={`/skills/${skill.slug}`}
-      className="group flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-zinc-900 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-400"
+      className="group flex flex-col gap-3 overflow-hidden rounded-xl border border-zinc-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-zinc-900 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-400"
     >
+      {skill.images?.[0] && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imageUrl(skill.images[0].id)}
+          alt=""
+          loading="lazy"
+          className="-mx-5 -mt-5 mb-1 aspect-[1200/630] w-[calc(100%+2.5rem)] max-w-none border-b border-zinc-100 object-cover dark:border-zinc-900"
+        />
+      )}
       <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
         {showCategory ? (
           <span className="flex items-center gap-1.5">
@@ -76,7 +91,11 @@ export function SkillCard({ skill, showCategory = true, locale, t }: Props) {
         <span className={free ? "text-zinc-500" : "font-semibold"}>{formatPrice(price.cents, price.currency, locale)}</span>
         <span className="flex min-w-0 items-center gap-2 text-xs text-zinc-400">
           <span className="truncate">{author}</span>
-          {skill.attribution && skill.attribution.stars > 0 && <span className="shrink-0 tabular-nums">{t.starsShort(compactNumber(skill.attribution.stars))}</span>}
+          {(skill.ratingCount ?? 0) > 0 && skill.ratingAvg ? (
+            <span className="shrink-0 tabular-nums text-zinc-600 dark:text-zinc-300">★ {skill.ratingAvg.toFixed(1)} ({skill.ratingCount})</span>
+          ) : (
+            skill.attribution && skill.attribution.stars > 0 && <span className="shrink-0 tabular-nums">{t.starsShort(compactNumber(skill.attribution.stars))}</span>
+          )}
         </span>
       </div>
     </Link>

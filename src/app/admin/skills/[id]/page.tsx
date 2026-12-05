@@ -17,7 +17,7 @@ export default async function EditSkillPage({ params }: { params: Promise<{ id: 
       ? null
       : await db.skill.findFirst({
           where: { id, source: "OFFICIAL" },
-          include: { category: true, versions: { orderBy: { createdAt: "desc" }, select: { version: true, isLatest: true, fileSize: true, createdAt: true } } },
+          include: { category: true, images: { select: { id: true, kind: true }, orderBy: { sortOrder: "asc" } }, versions: { orderBy: { createdAt: "desc" }, select: { version: true, isLatest: true, fileSize: true, createdAt: true } } },
         });
   if (id !== "new" && !skill) notFound();
   const latest = skill?.versions.find((v) => v.isLatest);
@@ -46,6 +46,8 @@ export default async function EditSkillPage({ params }: { params: Promise<{ id: 
                 titleEn: skill.titleEn ?? "",
                 summaryEn: skill.summaryEn ?? "",
                 descriptionEn: skill.descriptionEn ?? "",
+                coverId: skill.images.find((i) => i.kind === "COVER")?.id,
+                screenshotIds: skill.images.filter((i) => i.kind === "SCREENSHOT").map((i) => i.id),
                 status: skill.status === "IN_REVIEW" ? "DRAFT" : skill.status,
                 nextVersion: bumpPatch(latest?.version),
                 latestVersion: latest?.version,

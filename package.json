@@ -15,7 +15,8 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "test": "tsx --test tests/*.test.ts",
-    "crawl": "tsx scripts/crawl-skills.ts"
+    "crawl": "tsx scripts/crawl-skills.ts",
+    "translate": "tsx scripts/translate-skills.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

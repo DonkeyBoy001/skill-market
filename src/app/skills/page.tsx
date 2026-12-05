@@ -66,14 +66,14 @@ export default async function SkillsPage({
   return (
     <div className="flex flex-col gap-6 md:flex-row md:gap-10">
       {/* 分类：桌面端左侧竖排，手机端顶部自动换行 */}
-      <nav className="flex shrink-0 flex-wrap gap-1.5 md:sticky md:top-20 md:h-fit md:w-52 md:flex-col md:flex-nowrap md:gap-0.5">
+      <nav className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-0 md:sticky md:top-20 md:h-fit md:w-52 md:flex-col md:flex-nowrap md:gap-0.5">
         {navItems.map((c) => {
           const active = c.slug === sp.category;
           return (
             <Link
               key={c.slug ?? "all"}
               href={link({ category: c.slug })}
-              className={`flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm transition md:gap-2 md:border-0 md:px-3 md:py-2 dark:border-zinc-800 ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm transition md:gap-2 md:border-0 md:px-3 md:py-2 dark:border-zinc-800 ${
                 active
                   ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
                   : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"

@@ -16,6 +16,7 @@ const cardInclude = {
   seller: { select: { displayName: true, slug: true } },
   license: true,
   attribution: { select: { stars: true, upstreamRepo: true } },
+  images: { where: { kind: "COVER" }, select: { id: true }, take: 1 },
 } satisfies Prisma.SkillInclude;
 
 async function listCategoriesRaw() {
@@ -40,6 +41,8 @@ async function listSkillsRaw({ category, source, q, take = 48, sort }: SkillQuer
             { summary: { contains: q, mode: "insensitive" } },
             { titleEn: { contains: q, mode: "insensitive" } },
             { summaryEn: { contains: q, mode: "insensitive" } },
+            { titleZh: { contains: q, mode: "insensitive" } },
+            { summaryZh: { contains: q, mode: "insensitive" } },
             { description: { contains: q, mode: "insensitive" } },
             { category: { OR: [{ nameZh: { contains: q, mode: "insensitive" } }, { nameEn: { contains: q, mode: "insensitive" } }] } },
             { tags: { some: { tag: { name: { contains: q, mode: "insensitive" } } } } },
@@ -121,6 +124,7 @@ export async function getSkill(slug: string) {
       seller: { select: { displayName: true, slug: true, isOfficial: true } },
       attribution: { include: { license: true } },
       tags: { include: { tag: true } },
+      images: { select: { id: true, kind: true, width: true, height: true }, orderBy: { sortOrder: "asc" } },
       versions: { where: { isLatest: true }, take: 1 },
     },
   });
