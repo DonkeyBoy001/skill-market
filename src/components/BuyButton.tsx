@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiErrorMessage, dict, type Locale } from "@/lib/i18n";
 
 const primary =
   "rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:opacity-50 dark:bg-white dark:text-zinc-900";
@@ -9,7 +10,8 @@ const primary =
  * 购买 / 领取按钮。付费统一走 Stripe 收银台：银行卡、支付宝、微信支付都在收银台里选。
  * （直连微信支付 / 支付宝接口需要国内商户资质，接入后再在这里加按钮。）
  */
-export function BuyButton({ skillId, slug, free }: { skillId: string; slug: string; free: boolean }) {
+export function BuyButton({ skillId, slug, free, locale }: { skillId: string; slug: string; free: boolean; locale: Locale }) {
+  const t = dict(locale);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -27,7 +29,7 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
         return null;
       }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return setMsg(data.error ?? "出错了，请稍后再试"), null;
+      if (!res.ok) return setMsg(apiErrorMessage(locale, res.status, data.error)), null;
       return data;
     } finally {
       setBusy(false);
@@ -39,10 +41,10 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
       <>
         <button
           disabled={busy}
-          onClick={async () => (await call(`/api/skills/${slug}/claim`)) && setMsg("已加入你的 Skills")}
+          onClick={async () => (await call(`/api/skills/${slug}/claim`)) && setMsg(t.claimed)}
           className={primary}
         >
-          免费获取
+          {t.claimFree}
         </button>
         {msg && <p className="text-sm text-zinc-500">{msg}</p>}
       </>
@@ -57,13 +59,13 @@ export function BuyButton({ skillId, slug, free }: { skillId: string; slug: stri
           const data = await call("/api/checkout", { skillIds: [skillId], provider: "STRIPE" });
           if (!data) return;
           if (data.action.type === "redirect") window.location.href = data.action.url;
-          else setMsg(`暂不支持的支付动作：${data.action.type}`);
+          else setMsg(t.genericError);
         }}
         className={primary}
       >
-        {busy ? "正在跳转…" : "立即购买"}
+        {busy ? t.redirecting : t.buyNow}
       </button>
-      <p className="text-center text-xs text-zinc-400">支持银行卡 · 支付宝 · 微信支付</p>
+      <p className="text-center text-xs text-zinc-400">{t.payMethods}</p>
       {msg && <p className="text-sm text-red-500">{msg}</p>}
     </div>
   );

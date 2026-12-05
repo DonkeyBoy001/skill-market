@@ -1,6 +1,6 @@
 "use client";
 
-export function LogoutButton({ className }: { className?: string }) {
+export function LogoutButton({ className, label }: { className?: string; label: string }) {
   return (
     <button
       className={className}
@@ -9,7 +9,7 @@ export function LogoutButton({ className }: { className?: string }) {
         window.location.href = "/";
       }}
     >
-      退出登录
+      {label}
     </button>
   );
 }

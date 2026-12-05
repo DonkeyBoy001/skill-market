@@ -2,14 +2,16 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getDict } from "@/lib/i18n-server";
 import { formatPrice } from "@/lib/money";
 import { fulfillPayment } from "@/lib/orders";
 import { syncCheckoutSession } from "@/lib/payments/stripe";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "订单详情" };
-
-const STATUS_LABEL = { PENDING: "待支付", PAID: "已支付", CANCELLED: "已取消", REFUNDED: "已退款" } as const;
+export async function generateMetadata() {
+  const { t } = await getDict();
+  return { title: t.orderDetail, robots: { index: false } };
+}
 
 export default async function OrderPage({
   params,
@@ -40,28 +42,29 @@ export default async function OrderPage({
     }
   }
 
+  const { locale, t } = await getDict();
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
-      <h1 className="text-xl font-bold">订单 {order.orderNo}</h1>
-      <p>状态：{STATUS_LABEL[order.status]}</p>
+      <h1 className="text-xl font-bold">{t.orderTitle(order.orderNo)}</h1>
+      <p>{t.status}{t.orderStatus[order.status]}</p>
       <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
         {order.items.map((i) => (
           <li key={i.id} className="flex justify-between p-3">
             <Link href={`/skills/${i.skill.slug}`} className="underline">
               {i.skill.title}
             </Link>
-            <span>{formatPrice(i.priceCents, order.currency)}</span>
+            <span>{formatPrice(i.priceCents, order.currency, locale)}</span>
           </li>
         ))}
       </ul>
-      <p className="text-right font-semibold">合计 {formatPrice(order.totalCents, order.currency)}</p>
+      <p className="text-right font-semibold">{t.total} {formatPrice(order.totalCents, order.currency, locale)}</p>
       {order.status === "PAID" && (
         <p className="text-sm text-zinc-500">
-          已发放下载权限，可在 <Link href="/account" className="underline">我的账户</Link> 或 Skill 详情页下载。
+          {t.paidHint1} <Link href="/account" className="underline">{t.myAccount}</Link> {t.paidHint2}
         </p>
       )}
       {order.status === "PENDING" && sessionId && (
-        <p className="text-sm text-zinc-500">正在确认付款结果，请稍后刷新本页。</p>
+        <p className="text-sm text-zinc-500">{t.confirmingPayment}</p>
       )}
     </div>
   );
