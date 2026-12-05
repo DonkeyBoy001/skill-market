@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${PUBLIC_SITE_URL}/`, changeFrequency: "daily", priority: 1 },
     { url: `${PUBLIC_SITE_URL}/skills`, changeFrequency: "daily", priority: 0.8 },
+    { url: `${PUBLIC_SITE_URL}/guide`, changeFrequency: "monthly", priority: 0.5 },
     ...categories.map((c) => ({ url: `${PUBLIC_SITE_URL}/skills?category=${c.slug}`, changeFrequency: "daily" as const, priority: 0.7 })),
     ...skills.map((s) => ({ url: `${PUBLIC_SITE_URL}/skills/${encodeURIComponent(s.slug)}`, lastModified: s.updatedAt, changeFrequency: "weekly" as const, priority: 0.6 })),
   ];

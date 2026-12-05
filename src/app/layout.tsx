@@ -44,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <Link href="/skills" className={navLink}>{t.navAll}</Link>
       <Link href="/skills?source=OFFICIAL" className={navLink}>{t.navOfficial}</Link>
       <Link href="/skills?source=OPEN_SOURCE" className={navLink}>{t.navOpenSource}</Link>
+      <Link href="/guide" className={navLink}>{t.guide}</Link>
     </>
   );
 
@@ -57,7 +58,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <header className="sticky top-0 z-10 border-b border-zinc-100 bg-white/90 backdrop-blur dark:border-zinc-900 dark:bg-zinc-950/90">
           <nav className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-6">
-            <Link href="/" className="shrink-0 font-semibold tracking-tight">
+            <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-900 text-xs font-bold text-white dark:bg-white dark:text-zinc-900">S</span>
               {t.siteName}
             </Link>
             <div className="hidden gap-5 text-sm text-zinc-500 md:flex">{links}</div>
@@ -74,8 +76,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-zinc-100 dark:border-zinc-900">
-          <div className="mx-auto max-w-6xl px-4 py-6 text-xs text-zinc-400">{t.footer}</div>
+        <footer className="mt-10 border-t border-zinc-100 bg-zinc-50 dark:border-zinc-900 dark:bg-zinc-950">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-[2fr_1fr_1fr]">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2 font-semibold">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-900 text-xs font-bold text-white dark:bg-white dark:text-zinc-900">S</span>
+                {t.siteName}
+              </div>
+              <p className="max-w-sm text-zinc-500">{t.footerAbout}</p>
+            </div>
+            <div className="flex flex-col gap-2 text-zinc-500">
+              <div className="font-medium text-zinc-900 dark:text-white">{t.footerBrowse}</div>
+              <Link href="/skills" className="hover:text-zinc-900 dark:hover:text-white">{t.navAll}</Link>
+              <Link href="/skills?source=OFFICIAL" className="hover:text-zinc-900 dark:hover:text-white">{t.navOfficial}</Link>
+              <Link href="/skills?source=OPEN_SOURCE" className="hover:text-zinc-900 dark:hover:text-white">{t.navOpenSource}</Link>
+            </div>
+            <div className="flex flex-col gap-2 text-zinc-500">
+              <div className="font-medium text-zinc-900 dark:text-white">{t.footerHelp}</div>
+              <Link href="/guide" className="hover:text-zinc-900 dark:hover:text-white">{t.guide}</Link>
+              <Link href="/account" className="hover:text-zinc-900 dark:hover:text-white">{t.myAccount}</Link>
+            </div>
+          </div>
+          <div className="mx-auto max-w-6xl border-t border-zinc-200 px-4 py-4 text-xs text-zinc-400 dark:border-zinc-800">{t.footer}</div>
         </footer>
       </body>
     </html>

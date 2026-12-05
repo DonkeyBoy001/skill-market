@@ -11,6 +11,13 @@ export const CATALOG_TAG = "catalog";
 const cached = <A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string) =>
   unstable_cache(fn, [key], { revalidate: 60, tags: [CATALOG_TAG] });
 
+const cardInclude = {
+  category: true,
+  seller: { select: { displayName: true, slug: true } },
+  license: true,
+  attribution: { select: { stars: true, upstreamRepo: true } },
+} satisfies Prisma.SkillInclude;
+
 async function listCategoriesRaw() {
   return db.category.findMany({
     where: { parentId: null },
@@ -19,7 +26,7 @@ async function listCategoriesRaw() {
   });
 }
 
-export type SkillQuery = { category?: string; source?: SkillSource; q?: string; take?: number; sort?: "latest" };
+export type SkillQuery = { category?: string; source?: SkillSource; q?: string; take?: number; sort?: "latest" | "popular" };
 
 async function listSkillsRaw({ category, source, q, take = 48, sort }: SkillQuery = {}) {
   const where: Prisma.SkillWhereInput = {
@@ -33,6 +40,9 @@ async function listSkillsRaw({ category, source, q, take = 48, sort }: SkillQuer
             { summary: { contains: q, mode: "insensitive" } },
             { titleEn: { contains: q, mode: "insensitive" } },
             { summaryEn: { contains: q, mode: "insensitive" } },
+            { description: { contains: q, mode: "insensitive" } },
+            { category: { OR: [{ nameZh: { contains: q, mode: "insensitive" } }, { nameEn: { contains: q, mode: "insensitive" } }] } },
+            { tags: { some: { tag: { name: { contains: q, mode: "insensitive" } } } } },
           ],
         }
       : {}),
@@ -43,16 +53,13 @@ async function listSkillsRaw({ category, source, q, take = 48, sort }: SkillQuer
     orderBy:
       sort === "latest"
         ? [{ publishedAt: "desc" }, { createdAt: "desc" }]
-        : [{ source: "asc" }, { downloadCount: "desc" }, { attribution: { stars: "desc" } }],
-    include: { category: true, seller: { select: { displayName: true, slug: true } }, license: true },
+        : sort === "popular"
+          ? [{ attribution: { stars: "desc" } }, { downloadCount: "desc" }]
+          : [{ source: "asc" }, { downloadCount: "desc" }, { attribution: { stars: "desc" } }],
+    include: cardInclude,
   });
 }
 
-const cardInclude = {
-  category: true,
-  seller: { select: { displayName: true, slug: true } },
-  license: true,
-} satisfies Prisma.SkillInclude;
 
 /** 最新收录：爬虫最近新加入的开源 Skill（按上架时间倒序） */
 function listLatestOpenSourceRaw(take = 6) {
@@ -70,7 +77,7 @@ async function listOpenSourceMixed(orderBy: Prisma.SkillOrderByWithRelationInput
     where: { status: "PUBLISHED", source: "OPEN_SOURCE" },
     orderBy,
     take: take * 10,
-    include: { ...cardInclude, attribution: { select: { upstreamRepo: true } } },
+    include: cardInclude,
   });
   const perRepo = new Map<string, number>();
   return rows
@@ -83,6 +90,23 @@ async function listOpenSourceMixed(orderBy: Prisma.SkillOrderByWithRelationInput
     .slice(0, take);
 }
 
+/** 详情页「同类推荐」：同分类下的其它 Skill */
+async function listRelatedRaw(categoryId: string, excludeId: string, take = 3) {
+  return db.skill.findMany({
+    where: { status: "PUBLISHED", categoryId, id: { not: excludeId } },
+    orderBy: [{ source: "asc" }, { attribution: { stars: "desc" } }],
+    take,
+    include: cardInclude,
+  });
+}
+
+/** 已上架 Skill 总数（首页统计用） */
+async function countSkillsRaw() {
+  return db.skill.count({ where: { status: "PUBLISHED" } });
+}
+
+export const listRelated = cached(listRelatedRaw, "listRelated");
+export const countSkills = cached(countSkillsRaw, "countSkills");
 export const listCategories = cached(listCategoriesRaw, "listCategories");
 export const listSkills = cached(listSkillsRaw, "listSkills");
 export const listLatestOpenSource = cached(listLatestOpenSourceRaw, "listLatestOpenSource");

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyButton } from "@/components/BuyButton";
+import { CopyCommand } from "@/components/CopyButton";
+import { Icon } from "@/components/Icons";
 import { Markdown } from "@/components/Markdown";
-import { sourceLabel } from "@/components/SkillCard";
-import { getSkill } from "@/lib/catalog";
+import { compactNumber, SkillCard, SourceBadge, sourceLabel } from "@/components/SkillCard";
+import { getSkill, listRelated } from "@/lib/catalog";
 import { categoryName, skillText } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n-server";
 import { formatPrice, skillPrice } from "@/lib/money";
@@ -30,25 +32,34 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
   const skill = await getSkill((await params).slug);
   if (!skill) notFound();
   const { locale, t } = await getDict();
+  const attr = skill.attribution;
   const text = skillText(skill, locale);
   const price = skillPrice(skill, locale);
+  const related = await listRelated(skill.categoryId, skill.id);
+  const repoPath = attr?.upstreamRepo.replace("https://github.com/", "");
+  // 开源 Skill：用 degit 只拉取 Skill 所在的子目录，放进 Claude Code 的个人 Skills 文件夹
+  const installCmd = attr && repoPath ? `npx degit ${repoPath}/${attr.upstreamPath ?? ""} ~/.claude/skills/${skill.slug}`.replace("/ ~", " ~") : null;
   const latest = skill.versions[0];
-  const attr = skill.attribution;
 
   return (
     <div className="flex flex-col gap-6">
       <nav className="text-sm text-zinc-400">
         <Link href="/skills" className="hover:text-zinc-900 dark:hover:text-white">{t.navAll}</Link>
         <span className="mx-2">/</span>
-        <Link href={`/skills?category=${skill.category.slug}`} className="hover:text-zinc-900 dark:hover:text-white">
-          {skill.category.icon} {categoryName(skill.category, locale)}
+        <Link href={`/skills?category=${skill.category.slug}`} className="inline-flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-white">
+          <Icon name={skill.category.slug} fallback={skill.category.icon} className="h-3.5 w-3.5" />
+          {categoryName(skill.category, locale)}
         </Link>
       </nav>
 
       <div className="grid gap-10 md:grid-cols-[1fr_280px]">
         <article className="flex min-w-0 flex-col gap-6">
           <header className="flex flex-col gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">{text.title}</h1>
+            <div className="flex items-center gap-2 text-xs text-zinc-400">
+              <SourceBadge source={skill.source} t={t} />
+              {attr && attr.stars > 0 && <span className="tabular-nums">{t.starsShort(compactNumber(attr.stars))} GitHub</span>}
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{text.title}</h1>
             <p className="text-lg text-zinc-500">{text.summary}</p>
             {skill.tags.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -60,6 +71,17 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
               </div>
             )}
           </header>
+
+          <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
+            <h2 className="font-semibold">{t.install}</h2>
+            <p className="text-sm text-zinc-500">
+              {installCmd ? t.installOpenSource : skill.priceCents > 0 ? t.installPaid : t.installFree}
+            </p>
+            <CopyCommand command={installCmd ?? `~/.claude/skills/${skill.slug}/`} copyLabel={t.copy} copiedLabel={t.copied} />
+            <Link href="/guide" className="text-sm text-zinc-500 underline underline-offset-2 hover:text-zinc-900 dark:hover:text-white">
+              {t.guide} →
+            </Link>
+          </section>
 
           <Markdown>{text.description}</Markdown>
 
@@ -108,7 +130,7 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
         </article>
 
         <aside className="flex h-fit flex-col gap-4 rounded-xl border border-zinc-200 p-5 md:sticky md:top-20 dark:border-zinc-800">
-          <div className={`text-2xl font-bold ${skill.priceCents === 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+          <div className="text-2xl font-bold">
             {formatPrice(price.cents, price.currency, locale)}
           </div>
           <BuyButton skillId={skill.id} slug={skill.slug} free={skill.priceCents === 0} locale={locale} />
@@ -136,6 +158,17 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
           </dl>
         </aside>
       </div>
+
+      {related.length > 0 && (
+        <section className="mt-6 border-t border-zinc-100 pt-8 dark:border-zinc-900">
+          <h2 className="mb-4 text-lg font-semibold">{t.related}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((s) => (
+              <SkillCard key={s.id} skill={s} showCategory={false} locale={locale} t={t} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
