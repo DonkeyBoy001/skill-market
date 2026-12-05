@@ -1,5 +1,7 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { isAdmin } from "@/lib/admin";
+import { CATALOG_TAG } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { readSkillPackage, slugify } from "@/lib/skill-package";
 
@@ -12,6 +14,7 @@ const Form = z.object({
   category: z.string().min(1, "请选择分类"),
   price: z.coerce.number().min(0, "价格不能为负").max(100000),
   currency: z.enum(["CNY", "USD"]),
+  priceUsd: z.coerce.number().min(0, "美元价格不能为负").max(100000).optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
   version: z.string().trim().regex(/^\d+\.\d+\.\d+$/, "版本号格式如 1.0.0"),
   changelog: z.string().trim().optional(),
@@ -66,6 +69,11 @@ export async function POST(req: Request) {
     description: f.description,
     priceCents: Math.round(f.price * 100),
     currency: f.currency,
+    // 英文版和美元价格都是可选的，清空就存 null
+    titleEn: optionalText(form, "titleEn", 80),
+    summaryEn: optionalText(form, "summaryEn", 200),
+    descriptionEn: optionalText(form, "descriptionEn"),
+    priceUsdCents: f.currency === "CNY" && f.priceUsd ? Math.round(f.priceUsd * 100) : null,
     status: f.status,
     categoryId: category.id,
     publishedAt: f.status === "PUBLISHED" ? (existing?.publishedAt ?? new Date()) : existing?.publishedAt,
@@ -97,7 +105,14 @@ export async function POST(req: Request) {
   } catch (e) {
     return fail((e as Error).message);
   }
+  revalidateTag(CATALOG_TAG, { expire: 0 });
   return Response.json({ ok: true, message: `已保存：${f.title}` });
+}
+
+function optionalText(form: FormData, key: string, max?: number): string | null {
+  const v = form.get(key);
+  const s = typeof v === "string" ? v.trim() : "";
+  return s ? (max ? s.slice(0, max) : s) : null;
 }
 
 function fail(error: string, status = 400) {

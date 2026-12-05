@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/LogoutButton";
 import { db } from "@/lib/db";
+import { skillText } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n-server";
 import { formatPrice } from "@/lib/money";
 import { getSessionUser } from "@/lib/session";
@@ -20,7 +21,7 @@ export default async function AccountPage() {
   const [entitlements, orders] = await Promise.all([
     db.entitlement.findMany({
       where: { userId: user.id },
-      include: { skill: { select: { title: true, slug: true, summary: true } } },
+      include: { skill: { select: { title: true, slug: true, summary: true, titleEn: true, summaryEn: true } } },
       orderBy: { createdAt: "desc" },
     }),
     db.order.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20 }),
@@ -51,9 +52,9 @@ export default async function AccountPage() {
               <li key={e.id} className="flex items-center justify-between gap-4 p-3">
                 <div className="min-w-0">
                   <Link href={`/skills/${e.skill.slug}`} className="font-medium underline-offset-2 hover:underline">
-                    {e.skill.title}
+                    {skillText(e.skill, locale).title}
                   </Link>
-                  <p className="truncate text-sm text-zinc-500">{e.skill.summary}</p>
+                  <p className="truncate text-sm text-zinc-500">{skillText(e.skill, locale).summary}</p>
                 </div>
                 <a
                   href={`/api/download/${e.skill.slug}`}

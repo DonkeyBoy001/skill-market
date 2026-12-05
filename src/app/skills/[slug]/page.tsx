@@ -4,24 +4,25 @@ import { BuyButton } from "@/components/BuyButton";
 import { Markdown } from "@/components/Markdown";
 import { sourceLabel } from "@/components/SkillCard";
 import { getSkill } from "@/lib/catalog";
-import { categoryName } from "@/lib/i18n";
+import { categoryName, skillText } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n-server";
-import { formatPrice } from "@/lib/money";
+import { formatPrice, skillPrice } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const [skill, { locale, t }] = await Promise.all([getSkill((await params).slug), getDict()]);
   if (!skill) return { title: t.notFoundTitle, robots: { index: false } };
-  const description = skill.summary.slice(0, 160);
+  const text = skillText(skill, locale);
+  const description = text.summary.slice(0, 160);
   const url = `/skills/${encodeURIComponent(skill.slug)}`;
   return {
-    title: skill.title,
+    title: text.title,
     description,
     keywords: [categoryName(skill.category, locale), ...skill.tags.map((x) => x.tag.name)],
     alternates: { canonical: url },
-    openGraph: { type: "article", title: skill.title, description, url },
-    twitter: { card: "summary", title: skill.title, description },
+    openGraph: { type: "article", title: text.title, description, url },
+    twitter: { card: "summary", title: text.title, description },
   };
 }
 
@@ -29,6 +30,8 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
   const skill = await getSkill((await params).slug);
   if (!skill) notFound();
   const { locale, t } = await getDict();
+  const text = skillText(skill, locale);
+  const price = skillPrice(skill, locale);
   const latest = skill.versions[0];
   const attr = skill.attribution;
 
@@ -45,8 +48,8 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
       <div className="grid gap-10 md:grid-cols-[1fr_280px]">
         <article className="flex min-w-0 flex-col gap-6">
           <header className="flex flex-col gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">{skill.title}</h1>
-            <p className="text-lg text-zinc-500">{skill.summary}</p>
+            <h1 className="text-3xl font-bold tracking-tight">{text.title}</h1>
+            <p className="text-lg text-zinc-500">{text.summary}</p>
             {skill.tags.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {skill.tags.map((t) => (
@@ -58,7 +61,7 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
             )}
           </header>
 
-          <Markdown>{skill.description}</Markdown>
+          <Markdown>{text.description}</Markdown>
 
           {attr && (
             <section className="rounded-xl bg-zinc-50 p-5 text-sm dark:bg-zinc-900">
@@ -106,7 +109,7 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
 
         <aside className="flex h-fit flex-col gap-4 rounded-xl border border-zinc-200 p-5 md:sticky md:top-20 dark:border-zinc-800">
           <div className={`text-2xl font-bold ${skill.priceCents === 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
-            {formatPrice(skill.priceCents, skill.currency, locale)}
+            {formatPrice(price.cents, price.currency, locale)}
           </div>
           <BuyButton skillId={skill.id} slug={skill.slug} free={skill.priceCents === 0} locale={locale} />
           {attr && (

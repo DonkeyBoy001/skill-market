@@ -29,3 +29,20 @@ test("API errors: Chinese passes server text through, English maps by status", (
   assert.equal(apiErrorMessage("en", 401, "邮箱或密码不正确"), "Incorrect email or password.");
   assert.equal(apiErrorMessage("en", 599), DICTS.en.genericError);
 });
+
+import { skillText } from "../src/lib/i18n";
+import { skillPrice } from "../src/lib/money";
+
+test("skill text falls back to the original when no English version", () => {
+  const s = { title: "小红书文案", summary: "生成标题", description: "详情", titleEn: "RedNote copy", summaryEn: null, descriptionEn: "" };
+  assert.deepEqual(skillText(s, "en"), { title: "RedNote copy", summary: "生成标题", description: "详情" });
+  assert.deepEqual(skillText(s, "zh"), { title: "小红书文案", summary: "生成标题", description: "详情" });
+});
+
+test("USD price is used only in English, for CNY skills that set one", () => {
+  const cny = { priceCents: 2900, currency: "CNY" as const, priceUsdCents: 499 };
+  assert.deepEqual(skillPrice(cny, "en"), { cents: 499, currency: "USD" });
+  assert.deepEqual(skillPrice(cny, "zh"), { cents: 2900, currency: "CNY" });
+  assert.deepEqual(skillPrice({ ...cny, priceUsdCents: null }, "en"), { cents: 2900, currency: "CNY" });
+  assert.deepEqual(skillPrice({ ...cny, priceCents: 0 }, "en"), { cents: 0, currency: "CNY" });
+});

@@ -12,6 +12,10 @@ type Initial = {
   category: string;
   price: number;
   currency: "CNY" | "USD";
+  priceUsd?: number;
+  titleEn: string;
+  summaryEn: string;
+  descriptionEn: string;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   nextVersion: string;
   latestVersion?: string;
@@ -25,6 +29,7 @@ export function SkillForm({ categories, initial }: { categories: { slug: string;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isNew = !initial;
+  const [currency, setCurrency] = useState(initial?.currency ?? "CNY");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -71,7 +76,23 @@ export function SkillForm({ categories, initial }: { categories: { slug: string;
         <textarea name="description" defaultValue={initial?.description} required={!isNew} rows={10} className={input} />
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-3">
+      <details open={Boolean(initial?.titleEn || initial?.summaryEn || initial?.descriptionEn)} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+        <summary className="cursor-pointer text-sm font-medium">英文版（可选，给海外买家看）</summary>
+        <div className="mt-4 flex flex-col gap-5">
+          <p className="text-xs text-zinc-400">网站切到 English 时显示这里的内容；不填就显示上面的中文。</p>
+          <Field label="英文名称">
+            <input name="titleEn" defaultValue={initial?.titleEn} maxLength={80} className={input} />
+          </Field>
+          <Field label="英文一句话介绍">
+            <input name="summaryEn" defaultValue={initial?.summaryEn} maxLength={200} className={input} />
+          </Field>
+          <Field label="英文详情介绍（支持 Markdown）">
+            <textarea name="descriptionEn" defaultValue={initial?.descriptionEn} rows={6} className={input} />
+          </Field>
+        </div>
+      </details>
+
+      <div className="grid gap-5 sm:grid-cols-4">
         <Field label="分类">
           <select name="category" defaultValue={initial?.category ?? ""} required className={input}>
             <option value="" disabled>请选择</option>
@@ -84,11 +105,16 @@ export function SkillForm({ categories, initial }: { categories: { slug: string;
           <input name="price" type="number" min="0" step="0.01" defaultValue={initial?.price ?? 0} required className={input} />
         </Field>
         <Field label="币种">
-          <select name="currency" defaultValue={initial?.currency ?? "CNY"} className={input}>
+          <select name="currency" value={currency} onChange={(e) => setCurrency(e.target.value as "CNY" | "USD")} className={input}>
             <option value="CNY">人民币 ¥</option>
             <option value="USD">美元 $</option>
           </select>
         </Field>
+        {currency === "CNY" && (
+          <Field label="美元价格（可选）" hint="英文界面显示并按美元收款；不填则收人民币">
+            <input name="priceUsd" type="number" min="0" step="0.01" defaultValue={initial?.priceUsd} placeholder="如 4.99" className={input} />
+          </Field>
+        )}
       </div>
 
       <Field label="状态">
