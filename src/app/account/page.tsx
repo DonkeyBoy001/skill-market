@@ -2,17 +2,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/LogoutButton";
 import { db } from "@/lib/db";
+import { getDict } from "@/lib/i18n-server";
 import { formatPrice } from "@/lib/money";
 import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "我的账户" };
-
-const STATUS_LABEL = { PENDING: "待支付", PAID: "已支付", CANCELLED: "已取消", REFUNDED: "已退款" } as const;
+export async function generateMetadata() {
+  const { t } = await getDict();
+  return { title: t.myAccount, robots: { index: false } };
+}
 
 export default async function AccountPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/account");
+  const { locale, t } = await getDict();
 
   const [entitlements, orders] = await Promise.all([
     db.entitlement.findMany({
@@ -33,14 +36,14 @@ export default async function AccountPage() {
             {user.githubLogin && ` · GitHub @${user.githubLogin}`}
           </p>
         </div>
-        <LogoutButton className="text-sm text-zinc-500 underline underline-offset-2 hover:text-zinc-900 dark:hover:text-white" />
+        <LogoutButton className="text-sm text-zinc-500 underline underline-offset-2 hover:text-zinc-900 dark:hover:text-white" label={t.logout} />
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">我的 Skills</h2>
+        <h2 className="font-semibold">{t.mySkills}</h2>
         {entitlements.length === 0 ? (
           <p className="text-sm text-zinc-500">
-            还没有 Skill，去 <Link href="/skills" className="underline">逛逛</Link>。
+            {t.noSkillsYet} <Link href="/skills" className="underline">{t.browse}</Link>
           </p>
         ) : (
           <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
@@ -56,7 +59,7 @@ export default async function AccountPage() {
                   href={`/api/download/${e.skill.slug}`}
                   className="shrink-0 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm hover:border-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-400"
                 >
-                  下载
+                  {t.download}
                 </a>
               </li>
             ))}
@@ -65,9 +68,9 @@ export default async function AccountPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">订单</h2>
+        <h2 className="font-semibold">{t.orders}</h2>
         {orders.length === 0 ? (
-          <p className="text-sm text-zinc-500">暂无订单。</p>
+          <p className="text-sm text-zinc-500">{t.noOrders}</p>
         ) : (
           <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 text-sm dark:divide-zinc-800 dark:border-zinc-800">
             {orders.map((o) => (
@@ -75,8 +78,8 @@ export default async function AccountPage() {
                 <Link href={`/orders/${o.orderNo}`} className="font-mono underline-offset-2 hover:underline">
                   {o.orderNo}
                 </Link>
-                <span className="text-zinc-500">{STATUS_LABEL[o.status]}</span>
-                <span>{formatPrice(o.totalCents, o.currency)}</span>
+                <span className="text-zinc-500">{t.orderStatus[o.status]}</span>
+                <span>{formatPrice(o.totalCents, o.currency, locale)}</span>
               </li>
             ))}
           </ul>

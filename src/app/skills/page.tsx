@@ -2,24 +2,41 @@ import Link from "next/link";
 import type { SkillSource } from "@prisma/client";
 import { SkillCard } from "@/components/SkillCard";
 import { listCategories, listSkills } from "@/lib/catalog";
+import { categoryDescription, categoryName, type Dict } from "@/lib/i18n";
+import { getDict } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "全部 Skills" };
+type SP = { category?: string; source?: string; q?: string; sort?: string; limit?: string };
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }) {
+  const [{ locale, t }, sp, categories] = await Promise.all([getDict(), searchParams, listCategories()]);
+  const current = categories.find((c) => c.slug === sp.category);
+  const title = current ? categoryName(current, locale) : t.allSkills;
+  return {
+    title,
+    description: (current && categoryDescription(current, locale)) || t.siteDescription,
+    alternates: { canonical: current ? `/skills?category=${current.slug}` : "/skills" },
+    // 搜索结果页不需要被收录
+    robots: sp.q ? { index: false, follow: true } : undefined,
+  };
+}
 
 const PAGE = 48;
 
-const SOURCES: { id?: SkillSource; label: string }[] = [
-  { label: "全部" },
-  { id: "OFFICIAL", label: "官方出品" },
-  { id: "OPEN_SOURCE", label: "免费开源" },
+const sources = (t: Dict): { id?: SkillSource; label: string }[] => [
+  { label: t.sourceAll },
+  { id: "OFFICIAL", label: t.navOfficial },
+  { id: "OPEN_SOURCE", label: t.navOpenSource },
 ];
 
 export default async function SkillsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; source?: string; q?: string; sort?: string; limit?: string }>;
+  searchParams: Promise<SP>;
 }) {
   const sp = await searchParams;
+  const { locale, t } = await getDict();
+  const SOURCES = sources(t);
   const source = SOURCES.find((s) => s.id && s.id === sp.source)?.id;
   const sort = sp.sort === "latest" ? "latest" : undefined;
   const limit = Math.min(Math.max(Number(sp.limit) || PAGE, PAGE), 960);
@@ -40,8 +57,8 @@ export default async function SkillsPage({
   };
 
   const navItems = [
-    { slug: undefined, icon: "", name: "全部分类", count: total },
-    ...categories.map((c) => ({ slug: c.slug, icon: c.icon, name: c.nameZh, count: c._count.skills })),
+    { slug: undefined, icon: "", name: t.navAll, count: total },
+    ...categories.map((c) => ({ slug: c.slug, icon: c.icon, name: categoryName(c, locale), count: c._count.skills })),
   ];
 
   return (
@@ -71,18 +88,18 @@ export default async function SkillsPage({
       <div className="min-w-0 flex-1">
         <header className="mb-6 flex flex-col gap-1">
           <h1 className="text-2xl font-bold tracking-tight">
-            {current ? `${current.icon} ${current.nameZh}` : "全部 Skills"}
+            {current ? `${current.icon} ${categoryName(current, locale)}` : t.allSkills}
           </h1>
-          {current?.description && <p className="text-sm text-zinc-500">{current.description}</p>}
-          {sp.q && <p className="text-sm text-zinc-500">搜索“{sp.q}”</p>}
+          {current && categoryDescription(current, locale) && <p className="text-sm text-zinc-500">{categoryDescription(current, locale)}</p>}
+          {sp.q && <p className="text-sm text-zinc-500">{t.searchFor(sp.q)}</p>}
         </header>
 
-        <div className="mb-6 flex items-center gap-1 border-b border-zinc-100 text-sm dark:border-zinc-900">
+        <div className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-zinc-100 text-sm dark:border-zinc-900">
           {SOURCES.map((s) => (
             <Link
               key={s.label}
               href={link({ source: s.id })}
-              className={`-mb-px border-b-2 px-3 py-2 ${
+              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 ${
                 s.id === source ? "border-zinc-900 font-medium dark:border-white" : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
               }`}
             >
@@ -91,18 +108,18 @@ export default async function SkillsPage({
           ))}
           <Link
             href={link({ sort: sort ? undefined : "latest" })}
-            className="ml-auto px-1 py-2 text-xs text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+            className="ml-auto whitespace-nowrap px-1 py-2 text-xs text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
           >
-            {sort ? "按最新收录 ✓" : "按最新收录"}
+            {sort ? `${t.sortLatest} ✓` : t.sortLatest}
           </Link>
         </div>
 
         {skills.length === 0 ? (
-          <p className="py-16 text-center text-sm text-zinc-400">这里还没有 Skills</p>
+          <p className="py-16 text-center text-sm text-zinc-400">{t.noSkills}</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {skills.map((s) => (
-              <SkillCard key={s.id} skill={s} showCategory={!current} />
+              <SkillCard key={s.id} skill={s} showCategory={!current} locale={locale} t={t} />
             ))}
           </div>
         )}
@@ -113,7 +130,7 @@ export default async function SkillsPage({
               scroll={false}
               className="inline-block rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-600 hover:border-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-400"
             >
-              显示更多
+              {t.showMore}
             </Link>
           </div>
         )}

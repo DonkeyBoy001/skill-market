@@ -9,3 +9,6 @@ export function siteOrigin(req: Request): string {
   const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ?? new URL(req.url).protocol.replace(":", "");
   return host ? `${proto}://${host}` : new URL(req.url).origin;
 }
+
+/** 生成 sitemap / 分享卡片时用的公开地址（没有请求对象时用） */
+export const PUBLIC_SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://skill-market-us.onrender.com").replace(/\/+$/, "");

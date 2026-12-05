@@ -2,30 +2,43 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyButton } from "@/components/BuyButton";
 import { Markdown } from "@/components/Markdown";
-import { SOURCE_LABEL } from "@/components/SkillCard";
+import { sourceLabel } from "@/components/SkillCard";
 import { getSkill } from "@/lib/catalog";
+import { categoryName } from "@/lib/i18n";
+import { getDict } from "@/lib/i18n-server";
 import { formatPrice } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const skill = await getSkill((await params).slug);
-  return { title: skill?.title ?? "未找到" };
+  const [skill, { locale, t }] = await Promise.all([getSkill((await params).slug), getDict()]);
+  if (!skill) return { title: t.notFoundTitle, robots: { index: false } };
+  const description = skill.summary.slice(0, 160);
+  const url = `/skills/${encodeURIComponent(skill.slug)}`;
+  return {
+    title: skill.title,
+    description,
+    keywords: [categoryName(skill.category, locale), ...skill.tags.map((x) => x.tag.name)],
+    alternates: { canonical: url },
+    openGraph: { type: "article", title: skill.title, description, url },
+    twitter: { card: "summary", title: skill.title, description },
+  };
 }
 
 export default async function SkillPage({ params }: { params: Promise<{ slug: string }> }) {
   const skill = await getSkill((await params).slug);
   if (!skill) notFound();
+  const { locale, t } = await getDict();
   const latest = skill.versions[0];
   const attr = skill.attribution;
 
   return (
     <div className="flex flex-col gap-6">
       <nav className="text-sm text-zinc-400">
-        <Link href="/skills" className="hover:text-zinc-900 dark:hover:text-white">全部分类</Link>
+        <Link href="/skills" className="hover:text-zinc-900 dark:hover:text-white">{t.navAll}</Link>
         <span className="mx-2">/</span>
         <Link href={`/skills?category=${skill.category.slug}`} className="hover:text-zinc-900 dark:hover:text-white">
-          {skill.category.icon} {skill.category.nameZh}
+          {skill.category.icon} {categoryName(skill.category, locale)}
         </Link>
       </nav>
 
@@ -49,9 +62,9 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
 
           {attr && (
             <section className="rounded-xl bg-zinc-50 p-5 text-sm dark:bg-zinc-900">
-              <h2 className="mb-3 font-semibold">来源与署名</h2>
-              <dl className="grid grid-cols-[4.5rem_1fr] gap-y-1.5 text-zinc-600 dark:text-zinc-400">
-                <dt className="text-zinc-400">上游仓库</dt>
+              <h2 className="mb-3 font-semibold">{t.attribution}</h2>
+              <dl className="grid grid-cols-[6rem_1fr] gap-y-1.5 text-zinc-600 dark:text-zinc-400">
+                <dt className="text-zinc-400">{t.upstreamRepo}</dt>
                 <dd className="break-all">
                   <a className="underline underline-offset-2" href={attr.upstreamRepo} target="_blank" rel="noreferrer">
                     {attr.upstreamRepo.replace("https://github.com/", "")}
@@ -60,23 +73,23 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
                 </dd>
                 {attr.authors.length > 0 && (
                   <>
-                    <dt className="text-zinc-400">作者</dt>
+                    <dt className="text-zinc-400">{t.author}</dt>
                     <dd>{attr.authors.join("、")}</dd>
                   </>
                 )}
                 {attr.copyrightNotice && (
                   <>
-                    <dt className="text-zinc-400">版权</dt>
+                    <dt className="text-zinc-400">{t.copyright}</dt>
                     <dd>{attr.copyrightNotice}</dd>
                   </>
                 )}
                 {attr.stars > 0 && (
                   <>
-                    <dt className="text-zinc-400">Star</dt>
+                    <dt className="text-zinc-400">{t.stars}</dt>
                     <dd>{attr.stars.toLocaleString()}</dd>
                   </>
                 )}
-                <dt className="text-zinc-400">许可证</dt>
+                <dt className="text-zinc-400">{t.license}</dt>
                 <dd>
                   {attr.license.url ? (
                     <a className="underline underline-offset-2" href={attr.license.url} target="_blank" rel="noreferrer">
@@ -93,9 +106,9 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
 
         <aside className="flex h-fit flex-col gap-4 rounded-xl border border-zinc-200 p-5 md:sticky md:top-20 dark:border-zinc-800">
           <div className={`text-2xl font-bold ${skill.priceCents === 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
-            {formatPrice(skill.priceCents, skill.currency)}
+            {formatPrice(skill.priceCents, skill.currency, locale)}
           </div>
-          <BuyButton skillId={skill.id} slug={skill.slug} free={skill.priceCents === 0} />
+          <BuyButton skillId={skill.id} slug={skill.slug} free={skill.priceCents === 0} locale={locale} />
           {attr && (
             <a
               href={`${attr.upstreamRepo}${attr.upstreamPath ? `/tree/${attr.upstreamCommit ?? "HEAD"}/${attr.upstreamPath}` : ""}`}
@@ -103,19 +116,19 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
               rel="noreferrer"
               className="text-center text-sm text-zinc-500 underline underline-offset-2 hover:text-zinc-900 dark:hover:text-white"
             >
-              在 GitHub 查看源文件
+              {t.viewOnGithub}
             </a>
           )}
           <dl className="grid grid-cols-2 gap-y-2 border-t border-zinc-100 pt-4 text-sm dark:border-zinc-900">
-            <dt className="text-zinc-400">来源</dt>
-            <dd>{SOURCE_LABEL[skill.source]}</dd>
-            <dt className="text-zinc-400">作者</dt>
+            <dt className="text-zinc-400">{t.source}</dt>
+            <dd>{sourceLabel(skill.source, t)}</dd>
+            <dt className="text-zinc-400">{t.author}</dt>
             <dd className="break-all">{attr?.authors.length ? attr.authors.join("、") : skill.seller.displayName}</dd>
-            <dt className="text-zinc-400">版本</dt>
+            <dt className="text-zinc-400">{t.version}</dt>
             <dd>{latest?.version ?? "-"}</dd>
-            <dt className="text-zinc-400">许可证</dt>
-            <dd>{skill.license.spdxId === "PROPRIETARY" ? "商业授权" : skill.license.spdxId}</dd>
-            <dt className="text-zinc-400">下载</dt>
+            <dt className="text-zinc-400">{t.license}</dt>
+            <dd>{skill.license.spdxId === "PROPRIETARY" ? t.commercialLicense : skill.license.spdxId}</dd>
+            <dt className="text-zinc-400">{t.downloads}</dt>
             <dd>{skill.downloadCount}</dd>
           </dl>
         </aside>

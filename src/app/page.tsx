@@ -2,10 +2,13 @@ import Link from "next/link";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { SkillCard } from "@/components/SkillCard";
 import { listCategories, listLatestOpenSource, listPopularOpenSource, listSkills } from "@/lib/catalog";
+import type { Dict, Locale } from "@/lib/i18n";
+import { getDict } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+  const { locale, t } = await getDict();
   const [categories, official, popular, latest] = await Promise.all([
     listCategories(),
     listSkills({ source: "OFFICIAL", take: 6 }),
@@ -16,23 +19,23 @@ export default async function Home() {
   return (
     <div className="flex flex-col gap-14">
       <section className="flex flex-col gap-2 pt-4">
-        <h1 className="text-3xl font-bold tracking-tight">AI Agent Skills</h1>
-        <p className="text-zinc-500">按用途找到合适的技能包，装进 Claude Code 等 Agent 就能用。</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t.heroTitle}</h1>
+        <p className="text-zinc-500">{t.heroSubtitle}</p>
       </section>
 
       <section>
-        <SectionTitle title="按分类浏览" />
-        <CategoryGrid categories={categories} />
+        <SectionTitle title={t.browseByCategory} t={t} />
+        <CategoryGrid categories={categories} locale={locale} t={t} />
       </section>
 
-      <SkillSection title="官方出品" href="/skills?source=OFFICIAL" skills={official} />
-      <SkillSection title="热门推荐" hint="GitHub 上最受欢迎的免费开源 Skill" href="/skills?source=OPEN_SOURCE" skills={popular} />
-      <SkillSection title="最新收录" hint="每天自动从 GitHub 收集，只收允许再分发的开源协议" href="/skills?source=OPEN_SOURCE&sort=latest" skills={latest} />
+      <SkillSection title={t.sectionOfficial} href="/skills?source=OFFICIAL" skills={official} locale={locale} t={t} />
+      <SkillSection title={t.sectionPopular} hint={t.sectionPopularHint} href="/skills?source=OPEN_SOURCE" skills={popular} locale={locale} t={t} />
+      <SkillSection title={t.sectionLatest} hint={t.sectionLatestHint} href="/skills?source=OPEN_SOURCE&sort=latest" skills={latest} locale={locale} t={t} />
     </div>
   );
 }
 
-function SectionTitle({ title, hint, href }: { title: string; hint?: string; href?: string }) {
+function SectionTitle({ title, hint, href, t }: { title: string; hint?: string; href?: string; t: Dict }) {
   return (
     <div className="mb-4 flex items-baseline justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
@@ -41,23 +44,37 @@ function SectionTitle({ title, hint, href }: { title: string; hint?: string; hre
       </div>
       {href && (
         <Link href={href} className="shrink-0 text-sm text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
-          查看全部 →
+          {t.viewAll}
         </Link>
       )}
     </div>
   );
 }
 
-function SkillSection({ title, hint, href, skills }: { title: string; hint?: string; href: string; skills: Awaited<ReturnType<typeof listSkills>> }) {
+function SkillSection({
+  title,
+  hint,
+  href,
+  skills,
+  locale,
+  t,
+}: {
+  title: string;
+  hint?: string;
+  href: string;
+  skills: Awaited<ReturnType<typeof listSkills>>;
+  locale: Locale;
+  t: Dict;
+}) {
   return (
     <section>
-      <SectionTitle title={title} hint={hint} href={href} />
+      <SectionTitle title={title} hint={hint} href={href} t={t} />
       {skills.length === 0 ? (
-        <p className="text-sm text-zinc-400">暂无内容</p>
+        <p className="text-sm text-zinc-400">{t.empty}</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {skills.map((s) => (
-            <SkillCard key={s.id} skill={s} />
+            <SkillCard key={s.id} skill={s} locale={locale} t={t} />
           ))}
         </div>
       )}
