@@ -48,9 +48,10 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
   const cover = skill.images.find((i) => i.kind === "COVER");
   const shots = skill.images.filter((i) => i.kind === "SCREENSHOT");
   const repoPath = attr?.upstreamRepo.replace("https://github.com/", "");
-  // 开源 Skill：用 degit 只拉取 Skill 所在的子目录，放进 Claude Code 的个人 Skills 文件夹
-  const installCmd = attr && repoPath ? `npx degit ${repoPath}/${attr.upstreamPath ?? ""} ~/.claude/skills/${skill.slug}`.replace("/ ~", " ~") : null;
   const latest = skill.versions[0];
+  // 开源 Skill：用 degit 只拉取 Skill 所在的子目录，放进 Claude Code 的个人 Skills 文件夹。
+  // 本站已存了整理好的 zip（如精选 Skill）时，让用户下载 zip，不走 degit
+  const installCmd = attr && repoPath && !latest?.fileSize ? `npx degit ${repoPath}/${attr.upstreamPath ?? ""} ~/.claude/skills/${skill.slug}`.replace("/ ~", " ~") : null;
 
   return (
     <div className="flex flex-col gap-6">
