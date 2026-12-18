@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { CATALOG_TAG } from "./catalog";
 import { db } from "./db";
 
 export class ReviewError extends Error {}
@@ -23,8 +25,10 @@ export async function saveReview(userId: string, skillId: string, rating: number
   });
 }
 
-/** 详情页展示的评价：昵称只露出前几个字，邮箱不公开 */
-export async function listReviews(skillId: string, take = 20) {
+/** 详情页展示的评价：昵称只露出前几个字，邮箱不公开。缓存 60 秒，写评价时立刻清掉（见 reviews route） */
+export const listReviews = unstable_cache(listReviewsRaw, ["listReviews"], { revalidate: 60, tags: [CATALOG_TAG] });
+
+async function listReviewsRaw(skillId: string, take = 20) {
   const rows = await db.review.findMany({
     where: { skillId },
     orderBy: { createdAt: "desc" },

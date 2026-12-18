@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import type { Prisma, SkillSource } from "@prisma/client";
@@ -115,7 +116,7 @@ export const listSkills = cached(listSkillsRaw, "listSkills");
 export const listLatestOpenSource = cached(listLatestOpenSourceRaw, "listLatestOpenSource");
 export const listPopularOpenSource = cached(listPopularOpenSourceRaw, "listPopularOpenSource");
 
-export async function getSkill(slug: string) {
+async function getSkillRaw(slug: string) {
   return db.skill.findFirst({
     where: { slug, status: "PUBLISHED" },
     include: {
@@ -129,3 +130,9 @@ export async function getSkill(slug: string) {
     },
   });
 }
+
+/**
+ * 详情页的 Skill 数据：跨请求缓存 60 秒（和列表页一样，后台保存时立刻清掉），
+ * 再用 React cache 让同一次请求里 generateMetadata 和页面只查一次。
+ */
+export const getSkill = cache(cached(getSkillRaw, "getSkill"));
