@@ -14,8 +14,8 @@
 | --- | --- | --- |
 | `DATABASE_URL` | Production + Preview | Neon 连接串（和 Render 上用的同一个，直连地址，不带 `-pooler`） |
 | `ADMIN_PASSWORD` | Production | 后台 /admin 口令，至少 8 位 |
-| `NEXT_PUBLIC_SITE_URL` | Production | 网站正式地址，如 `https://skill-market.vercel.app` |
-| `DEMO_MODE` | Production + Preview | 现在填 `1`；正式收款前删除 |
+| `NEXT_PUBLIC_SITE_URL` | Production | 网站正式地址，`https://skill-market-mu.vercel.app`（已填好） |
+| `DEMO_MODE` | Production + Preview | `1`（已填好）；正式收款前删除 |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Production | 可选，配了 Stripe 才需要 |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Production | 可选，GitHub 登录 |
 
