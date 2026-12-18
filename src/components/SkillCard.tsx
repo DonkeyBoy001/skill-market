@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { Category, Currency, License, SkillSource } from "@prisma/client";
 import { Icon } from "@/components/Icons";
+import { IntentLink } from "@/components/IntentLink";
 import { imageUrl } from "@/lib/images";
 import { categoryName, skillText, type Dict, type Locale } from "@/lib/i18n";
 import { formatPrice, skillPrice } from "@/lib/money";
@@ -59,7 +59,7 @@ export function SkillCard({ skill, showCategory = true, locale, t }: Props) {
   const price = skillPrice(skill, locale);
   const author = skill.attribution?.upstreamRepo.replace("https://github.com/", "").split("/")[0] ?? skill.seller.displayName;
   return (
-    <Link
+    <IntentLink
       href={`/skills/${skill.slug}`}
       className="group flex flex-col gap-3 overflow-hidden rounded-xl border border-zinc-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-zinc-900 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-400"
     >
@@ -98,6 +98,6 @@ export function SkillCard({ skill, showCategory = true, locale, t }: Props) {
           )}
         </span>
       </div>
-    </Link>
+    </IntentLink>
   );
 }

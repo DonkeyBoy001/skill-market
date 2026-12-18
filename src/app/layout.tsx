@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LangSwitch } from "@/components/LangSwitch";
+import { NavProgress } from "@/components/NavProgress";
 import { SearchBox } from "@/components/SearchBox";
 import { UserMenu } from "@/components/UserMenu";
 import { isDemoMode } from "@/lib/demo";
@@ -51,6 +53,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale === "en" ? "en" : "zh-CN"}>
       <body className="flex min-h-screen flex-col">
+        <Suspense>
+          <NavProgress />
+        </Suspense>
         {isDemoMode() && (
           <div className="bg-amber-100 px-4 py-1.5 text-center text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
             {t.demoBanner}

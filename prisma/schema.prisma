@@ -6,7 +6,9 @@
 // - 支付渠道（Stripe / 微信 / 支付宝）抽象为 Payment 记录，订单与渠道解耦。
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // 带 include 的查询合成一条 SQL（JOIN），而不是一张表查一次：数据库离得远时少很多来回
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
