@@ -36,14 +36,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function SkillPage({ params }: { params: Promise<{ slug: string }> }) {
-  const skill = await getSkill((await params).slug);
+  // 互不依赖的查询并行发出，减少到数据库的来回次数
+  const [skill, { locale, t }, viewer] = await Promise.all([getSkill((await params).slug), getDict(), getViewer()]);
   if (!skill) notFound();
-  const { locale, t } = await getDict();
   const attr = skill.attribution;
   const text = skillText(skill, locale);
   const price = skillPrice(skill, locale);
-  const [related, reviews, viewer] = await Promise.all([listRelated(skill.categoryId, skill.id), listReviews(skill.id), getViewer()]);
-  const owned = viewer ? await db.entitlement.findUnique({ where: { userId_skillId: { userId: viewer.id, skillId: skill.id } } }) : null;
+  const [related, reviews, owned] = await Promise.all([
+    listRelated(skill.categoryId, skill.id),
+    listReviews(skill.id),
+    viewer ? db.entitlement.findUnique({ where: { userId_skillId: { userId: viewer.id, skillId: skill.id } } }) : null,
+  ]);
   const myReview = viewer ? reviews.find((r) => r.userId === viewer.id) : undefined;
   const cover = skill.images.find((i) => i.kind === "COVER");
   const shots = skill.images.filter((i) => i.kind === "SCREENSHOT");
@@ -140,7 +143,7 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
                     <div className="flex items-center gap-2 text-sm">
                       <span className="tracking-tight">{"★".repeat(r.rating)}<span className="text-zinc-300 dark:text-zinc-700">{"★".repeat(5 - r.rating)}</span></span>
                       <span className="text-zinc-500">{r.author ?? t.anonymous}</span>
-                      <span className="text-xs text-zinc-400">{r.createdAt.toLocaleDateString(locale === "en" ? "en-US" : "zh-CN")}</span>
+                      <span className="text-xs text-zinc-400">{new Date(r.createdAt).toLocaleDateString(locale === "en" ? "en-US" : "zh-CN")}</span>
                     </div>
                     {r.content && <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{r.content}</p>}
                   </li>
