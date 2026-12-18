@@ -5,7 +5,8 @@
  * 2. 过滤：跳过 fork / 已归档 / 非宽松协议的仓库；仓库没变化（pushed_at 一样）就跳过
  * 3. 读取：仓库文件树里找出所有 SKILL.md，读原文，解析 name / description
  * 4. 授权：Skill 目录自带 LICENSE 或 frontmatter 写了 license 时以它为准；认不出就不收
- * 5. 去重：同一上游路径只对应一条；内容指纹相同（别人复制的）只收第一次见到的
+ * 5. 去重：同一上游路径只对应一条；内容指纹相同（别人复制的）只收第一次见到的；
+ *    同一仓库里同名的 Skill（给不同工具准备的副本，如 skills/x 和 .openclaw/skills/x）只收最规范的那份
  * 6. 入库：自动分类，开源 Skill 一律免费，保存来源、作者、版权行和 LICENSE 全文
  */
 import { createHash } from "node:crypto";
@@ -53,6 +54,8 @@ export type CrawlStats = {
   added: string[];
   updated: number;
   archived: number;
+  /** 清理掉的重复卡片数 */
+  deduped: number;
   skipped: Record<string, number>;
   stoppedEarly?: string;
 };
@@ -73,7 +76,7 @@ type Ctx = {
 export async function crawl(db: PrismaClient, partial: Partial<CrawlOptions> = {}, log = console.log): Promise<CrawlStats> {
   const opts = { ...DEFAULT_OPTIONS, ...partial };
   const gh = new GitHub();
-  const stats: CrawlStats = { reposFound: 0, reposScanned: 0, reposUnchanged: 0, added: [], updated: 0, archived: 0, skipped: {} };
+  const stats: CrawlStats = { reposFound: 0, reposScanned: 0, reposUnchanged: 0, added: [], updated: 0, archived: 0, deduped: 0, skipped: {} };
 
   const seller = await db.seller.findFirst({ where: { isOfficial: true } });
   if (!seller) throw new Error("没有官方卖家，请先运行 npm run db:seed");
@@ -105,6 +108,7 @@ export async function crawl(db: PrismaClient, partial: Partial<CrawlOptions> = {
     if (e instanceof RateLimitError) stats.stoppedEarly = e.message;
     else throw e;
   }
+  stats.deduped = await dedupeExisting(db, opts.dryRun, log);
   log(`GitHub API 调用 ${gh.apiCalls} 次`);
   return stats;
 }
@@ -181,7 +185,7 @@ async function crawlRepo(ctx: Ctx, repo: GhRepo) {
   const files = new Set(tree.tree.filter((e) => e.type === "blob").map((e) => e.path));
   const skillFiles = tree.tree
     .filter((e): e is GhTreeEntry => e.type === "blob" && /(^|\/)SKILL\.md$/i.test(e.path) && !IGNORED_DIRS.test(e.path))
-    .sort((a, b) => a.path.split("/").length - b.path.split("/").length || a.path.localeCompare(b.path));
+    .sort((a, b) => comparePaths(dirOf(a.path), dirOf(b.path)));
   if (skillFiles.length === 0) return skip(ctx, "仓库里没有 SKILL.md", repo.full_name);
   const capped = skillFiles.length > opts.maxSkillsPerRepo || tree.truncated;
   const picked = skillFiles.slice(0, opts.maxSkillsPerRepo);
@@ -191,6 +195,7 @@ async function crawlRepo(ctx: Ctx, repo: GhRepo) {
   const lastSegments = picked.map((f) => dirOf(f.path).split("/").pop() || repo.name);
 
   const seenPaths = new Set<string>();
+  const keptNames = new Set<string>();
   for (const [i, f] of picked.entries()) {
     const dir = dirOf(f.path);
     seenPaths.add(dir);
@@ -213,6 +218,13 @@ async function crawlRepo(ctx: Ctx, repo: GhRepo) {
     const parsed = parseSkillMd(text);
     if (!parsed.name || !parsed.description || parsed.description.length < 20) {
       skip(ctx, "缺少 name/description");
+      continue;
+    }
+    // 同一仓库里已经收了同名 Skill（文件按规范程度排好序，先收的就是最好的那份）：
+    // 不收这份副本；之前收录过的会在下面当作「上游已删除」下架
+    if (keptNames.has(nameKey(parsed.name))) {
+      seenPaths.delete(dir);
+      skip(ctx, "同一仓库里的同名副本", label);
       continue;
     }
 
@@ -243,6 +255,7 @@ async function crawlRepo(ctx: Ctx, repo: GhRepo) {
       }
     }
     ctx.seenHashes.add(contentHash);
+    keptNames.add(nameKey(parsed.name));
 
     const needsSuffix = lastSegments.filter((s) => s === lastSegments[i]).length > 1;
     await upsertSkill(ctx, { repo, sha, dir, parsed, spdx, licenseText, contentHash, pushedAt, existing, needsSuffix });
@@ -353,6 +366,52 @@ async function upsertSkill(
 function repoSpdx(r: GhRepo): string | null {
   const id = r.license?.spdx_id;
   return id && id !== "NOASSERTION" ? id : null;
+}
+
+/** 同名判断用：忽略大小写和 - _ 空格等分隔符 */
+export function nameKey(name: string): string {
+  return slugify(name);
+}
+
+/**
+ * 同一仓库里多份同名 Skill 时，哪份更「规范」：排在前面的优先保留。
+ * 1. 不在隐藏目录里（.openclaw/、.claude/、.cursor/ 这类通常是给某个工具准备的副本）
+ * 2. 目录层级更浅
+ * 3. 路径字母序（保证结果稳定）
+ */
+export function comparePaths(a: string, b: string): number {
+  const hidden = (p: string) => Number(p.split("/").some((seg) => seg.startsWith(".")));
+  const depth = (p: string) => (p ? p.split("/").length : 0);
+  return hidden(a) - hidden(b) || depth(a) - depth(b) || a.localeCompare(b);
+}
+
+/**
+ * 清理数据库里已有的重复卡片：同一上游仓库、同名（标题相同）的爬虫收录 Skill 只留一份，其余下架（ARCHIVED，可恢复）。
+ * 保留规则同 comparePaths。手工录入/精选的（没有 contentHash）不动。
+ */
+export async function dedupeExisting(db: PrismaClient, dryRun = false, log = console.log): Promise<number> {
+  const rows = await db.attribution.findMany({
+    where: { contentHash: { not: null }, skill: { status: { in: ["PUBLISHED", "IN_REVIEW"] } } },
+    select: { skillId: true, upstreamRepo: true, upstreamPath: true, skill: { select: { slug: true, title: true } } },
+  });
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const key = `${r.upstreamRepo.toLowerCase()}\n${nameKey(r.skill.title)}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const archive: string[] = [];
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => comparePaths(a.upstreamPath ?? "", b.upstreamPath ?? ""));
+    for (const r of g.slice(1)) {
+      archive.push(r.skillId);
+      log(`  重复下架 ${r.skill.slug}（保留 ${g[0].skill.slug}）`);
+    }
+  }
+  if (archive.length && !dryRun) {
+    await db.skill.updateMany({ where: { id: { in: archive } }, data: { status: "ARCHIVED" } });
+  }
+  return archive.length;
 }
 
 function dirOf(path: string): string {

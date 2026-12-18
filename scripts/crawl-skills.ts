@@ -37,7 +37,7 @@ async function main() {
     });
     console.log("\n── 本次结果 ──");
     console.log(`候选仓库 ${stats.reposFound}，扫描 ${stats.reposScanned}，无变化跳过 ${stats.reposUnchanged}`);
-    console.log(`新增 ${stats.added.length}，更新 ${stats.updated}，下架 ${stats.archived}`);
+    console.log(`新增 ${stats.added.length}，更新 ${stats.updated}，下架 ${stats.archived}，清理重复 ${stats.deduped}`);
     for (const [reason, n] of Object.entries(stats.skipped)) console.log(`  跳过 · ${reason}：${n}`);
     if (stats.stoppedEarly) console.log(`提前停止：${stats.stoppedEarly}（下次运行会接着抓）`);
 
@@ -47,7 +47,7 @@ async function main() {
       const lines = [
         "## Skill 抓取结果",
         `- 候选仓库 ${stats.reposFound}，扫描 ${stats.reposScanned}，无变化 ${stats.reposUnchanged}`,
-        `- 新增 **${stats.added.length}**，更新 ${stats.updated}，下架 ${stats.archived}`,
+        `- 新增 **${stats.added.length}**，更新 ${stats.updated}，下架 ${stats.archived}，清理重复 ${stats.deduped}`,
         ...Object.entries(stats.skipped).map(([r, n]) => `- 跳过 · ${r}：${n}`),
         ...(stats.stoppedEarly ? [`- 提前停止：${stats.stoppedEarly}`] : []),
         ...(stats.added.length ? ["", "### 新增", ...stats.added.map((s) => `- ${s}`)] : []),
