@@ -2,6 +2,7 @@
 # 公开仓库的 GitHub Actions 免费；GITHUB_TOKEN 由 GitHub 自动提供，不用自己建。
 # 只需要在仓库 Settings → Secrets and variables → Actions 里添加一个 secret：DATABASE_URL（Neon 连接串）。
 # 可选：再加一个 secret TRANSLATE_API_KEY（阿里云百炼 API Key），每天会把英文 Skill 的标题和简介自动翻成中文。
+# 每次运行前先把 curated/ 里的精选开源 Skill（src/lib/curated.ts）写进数据库。
 # 也可以在 Actions 页面手动点 "Run workflow" 立即跑一次。
 name: Crawl skills
 
@@ -48,6 +49,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npx prisma migrate deploy
+      - name: Import curated skills
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run curated
       - name: Crawl
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

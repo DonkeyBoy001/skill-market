@@ -16,6 +16,7 @@
     "postinstall": "prisma generate",
     "test": "tsx --test tests/*.test.ts",
     "crawl": "tsx scripts/crawl-skills.ts",
+    "curated": "tsx scripts/import-curated.ts",
     "translate": "tsx scripts/translate-skills.ts"
   },
   "prisma": {
