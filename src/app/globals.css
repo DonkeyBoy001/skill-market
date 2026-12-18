@@ -8,3 +8,14 @@
 body {
   @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
 }
+
+/* 顶部导航进度条（src/components/NavProgress.tsx）：先快后慢地往前走，页面切换后消失 */
+@keyframes nav-progress {
+  0% { width: 0; }
+  20% { width: 45%; }
+  60% { width: 75%; }
+  100% { width: 92%; }
+}
+.nav-progress {
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
