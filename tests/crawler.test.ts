@@ -63,3 +63,16 @@ test("slug 与标题", () => {
   assert.equal(humanizeName("小红书 文案"), "小红书 文案");
   assert.equal(truncate("a ".repeat(200), 20).length <= 20, true);
 });
+
+test("同一仓库同名 Skill：优先保留非隐藏目录、层级浅的那份", async () => {
+  const { comparePaths, nameKey } = await import("../src/lib/crawler/run");
+  const dirs = [".openclaw/skills/ponytail-debt", "skills/ponytail-debt", "plugins/x/skills/ponytail-debt", ".claude/skills/ponytail-debt"];
+  assert.deepEqual([...dirs].sort(comparePaths), [
+    "skills/ponytail-debt",
+    "plugins/x/skills/ponytail-debt",
+    ".claude/skills/ponytail-debt",
+    ".openclaw/skills/ponytail-debt",
+  ]);
+  assert.equal(nameKey("ponytail-debt"), nameKey("Ponytail Debt"));
+  assert.notEqual(nameKey("ponytail"), nameKey("ponytail-help"));
+});
