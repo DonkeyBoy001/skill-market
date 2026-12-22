@@ -33,12 +33,21 @@ export function SkillForm({ categories, initial }: { categories: { slug: string;
   const isNew = !initial;
   const [currency, setCurrency] = useState(initial?.currency ?? "CNY");
 
+  const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/skills", { method: "POST", body: new FormData(e.currentTarget) });
+      const form = new FormData(e.currentTarget);
+      // Vercel 免费版单次请求最多 4.5 MB，超了会直接报错，这里先提示
+      let total = 0;
+      for (const v of form.values()) if (v instanceof File) total += v.size;
+      if (total > MAX_UPLOAD_BYTES) {
+        return setError(`这次上传的文件一共 ${(total / 1024 / 1024).toFixed(1)} MB，超过 4 MB 上限。请分几次保存（比如先传 Skill 文件，再分批传截图）。`);
+      }
+      const res = await fetch("/api/admin/skills", { method: "POST", body: form });
       const data = await res.json().catch(() => ({ error: `保存失败（${res.status}）` }));
       if (!res.ok) return setError(data.error ?? "保存失败");
       router.push("/admin");
