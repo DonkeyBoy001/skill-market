@@ -5,6 +5,7 @@ const Query = z.object({
   category: z.string().optional(),
   source: z.enum(["OFFICIAL", "OPEN_SOURCE", "THIRD_PARTY"]).optional(),
   q: z.string().max(100).optional(),
+  sort: z.enum(["latest", "popular"]).optional(),
 });
 
 export async function GET(req: Request) {

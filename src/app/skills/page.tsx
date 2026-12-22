@@ -3,7 +3,7 @@ import type { SkillSource } from "@prisma/client";
 import { Icon } from "@/components/Icons";
 import { SearchBox } from "@/components/SearchBox";
 import { SkillCard } from "@/components/SkillCard";
-import { listCategories, listSkills } from "@/lib/catalog";
+import { findSkills, listCategories } from "@/lib/catalog";
 import { categoryDescription, categoryName, type Dict } from "@/lib/i18n";
 import { getDict } from "@/lib/i18n-server";
 
@@ -41,10 +41,11 @@ export default async function SkillsPage({
   const SOURCES = sources(t);
   const source = SOURCES.find((s) => s.id && s.id === sp.source)?.id;
   const sort = sp.sort === "latest" || sp.sort === "popular" ? sp.sort : undefined;
+  const q = sp.q?.trim().slice(0, 100) || undefined;
   const limit = Math.min(Math.max(Number(sp.limit) || PAGE, PAGE), 960);
-  const [categories, rows] = await Promise.all([
+  const [categories, { skills: rows, approximate }] = await Promise.all([
     listCategories(),
-    listSkills({ category: sp.category, source, q: sp.q, sort, take: limit + 1 }),
+    findSkills({ category: sp.category, source, q, sort, take: limit + 1 }),
   ]);
   const hasMore = rows.length > limit;
   const skills = rows.slice(0, limit);
@@ -53,7 +54,7 @@ export default async function SkillsPage({
 
   const link = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const merged = { category: sp.category, source, q: sp.q, sort, ...patch };
+    const merged = { category: sp.category, source, q, sort, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     return `/skills${p.size ? `?${p}` : ""}`;
   };
@@ -93,46 +94,52 @@ export default async function SkillsPage({
             {current ? categoryName(current, locale) : t.allSkills}
           </h1>
           {current && categoryDescription(current, locale) && <p className="text-sm text-zinc-500">{categoryDescription(current, locale)}</p>}
-          {sp.q && <p className="text-sm text-zinc-500">{t.searchFor(sp.q)}</p>}
+          {q && <p className="text-sm text-zinc-500">{t.searchFor(q)}</p>}
           <SearchBox
             placeholder={t.heroSearchPlaceholder}
-            defaultValue={sp.q}
+            defaultValue={q}
             hidden={{ category: sp.category, source, sort }}
             className="mt-3 max-w-md"
           />
         </header>
 
-        <div className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-zinc-100 text-sm dark:border-zinc-900">
-          {SOURCES.map((s) => (
-            <Link
-              key={s.label}
-              href={link({ source: s.id })}
-              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 ${
-                s.id === source ? "border-zinc-900 font-medium dark:border-white" : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-              }`}
-            >
-              {s.label}
-            </Link>
-          ))}
-          <div className="ml-auto flex items-center gap-1 whitespace-nowrap py-2 text-xs text-zinc-400">
-            <span className="hidden sm:inline">{t.resultsCount(skills.length, hasMore)} ·</span>
-            <span>{t.sortBy}</span>
+        {/* 手机端来源和排序分两行，避免排序被挤到屏幕外 */}
+        <div className="mb-6 flex flex-col border-zinc-100 text-sm sm:flex-row sm:items-center sm:border-b dark:border-zinc-900">
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-zinc-100 sm:-mb-px sm:border-0 dark:border-zinc-900">
+            {SOURCES.map((s) => (
+              <Link
+                key={s.label}
+                href={link({ source: s.id })}
+                className={`whitespace-nowrap border-b-2 px-3 py-2 ${
+                  s.id === source ? "border-zinc-900 font-medium dark:border-white" : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                }`}
+              >
+                {s.label}
+              </Link>
+            ))}
+          </div>
+          <div className="flex items-center gap-1 whitespace-nowrap pt-3 text-zinc-500 sm:ml-auto sm:py-1.5">
+            <span className="mr-auto text-xs text-zinc-400 sm:mr-2">{t.resultsCount(skills.length, hasMore)}</span>
+            <span className="text-xs text-zinc-400">{t.sortBy}</span>
             {([undefined, "popular", "latest"] as const).map((k) => (
               <Link
                 key={k ?? "default"}
                 href={link({ sort: k })}
-                className={`rounded px-1.5 py-0.5 ${k === sort ? "bg-zinc-100 font-medium text-zinc-900 dark:bg-zinc-800 dark:text-white" : "hover:text-zinc-900 dark:hover:text-white"}`}
+                aria-current={k === sort ? "true" : undefined}
+                className={`rounded-md px-2 py-1 ${k === sort ? "bg-zinc-100 font-medium text-zinc-900 dark:bg-zinc-800 dark:text-white" : "hover:text-zinc-900 dark:hover:text-white"}`}
               >
-                {k === "popular" ? t.sortPopular : k === "latest" ? t.sortLatest : t.sortRelevant}
+                {k === "popular" ? t.sortPopular : k === "latest" ? t.sortLatest : q ? t.sortRelevant : t.sortDefault}
               </Link>
             ))}
           </div>
         </div>
 
+        {approximate && skills.length > 0 && <p className="mb-4 text-sm text-zinc-500">{t.approximateHint}</p>}
+
         {skills.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-16 text-center">
-            <p className="font-medium">{sp.q ? t.noResultsTitle(sp.q) : t.noSkills}</p>
-            {sp.q && (
+            <p className="font-medium">{q ? t.noResultsTitle(q) : t.noSkills}</p>
+            {q && (
               <>
                 <p className="text-sm text-zinc-500">{t.noResultsHint}</p>
                 <div className="flex max-w-lg flex-wrap justify-center gap-2">

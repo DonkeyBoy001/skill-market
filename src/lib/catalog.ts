@@ -2,6 +2,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import type { Prisma, SkillSource } from "@prisma/client";
+import { popularSkillIds, searchSkillIds, type SkillSort } from "./search";
 
 /**
  * 首页 / 列表页的数据缓存 60 秒：数据库在美国东部，网站在美国西部，每次都查会慢。
@@ -28,42 +29,35 @@ async function listCategoriesRaw() {
   });
 }
 
-export type SkillQuery = { category?: string; source?: SkillSource; q?: string; take?: number; sort?: "latest" | "popular" };
+export type SkillQuery = { category?: string; source?: SkillSource; q?: string; take?: number; sort?: SkillSort };
 
-async function listSkillsRaw({ category, source, q, take = 48, sort }: SkillQuery = {}) {
-  const where: Prisma.SkillWhereInput = {
-    status: "PUBLISHED",
-    ...(category ? { category: { slug: category } } : {}),
-    ...(source ? { source } : {}),
-    ...(q
-      ? {
-          OR: [
-            { title: { contains: q, mode: "insensitive" } },
-            { summary: { contains: q, mode: "insensitive" } },
-            { titleEn: { contains: q, mode: "insensitive" } },
-            { summaryEn: { contains: q, mode: "insensitive" } },
-            { titleZh: { contains: q, mode: "insensitive" } },
-            { summaryZh: { contains: q, mode: "insensitive" } },
-            { description: { contains: q, mode: "insensitive" } },
-            { category: { OR: [{ nameZh: { contains: q, mode: "insensitive" } }, { nameEn: { contains: q, mode: "insensitive" } }] } },
-            { tags: { some: { tag: { name: { contains: q, mode: "insensitive" } } } } },
-          ],
-        }
-      : {}),
-  };
-  return db.skill.findMany({
-    where,
+/** 列表 / 搜索。approximate = 没有完全匹配，返回的是相近结果 */
+async function findSkillsRaw({ category, source, q, take = 48, sort }: SkillQuery = {}) {
+  const query = q?.trim();
+  if (query || sort === "popular") {
+    const filter = { category, source, sort, take };
+    const { ids, approximate } = query
+      ? await searchSkillIds(query, filter)
+      : { ids: await popularSkillIds(filter), approximate: false };
+    const rows = ids.length ? await db.skill.findMany({ where: { id: { in: ids } }, include: cardInclude }) : [];
+    const byId = new Map(rows.map((s) => [s.id, s]));
+    return { skills: ids.flatMap((id) => byId.get(id) ?? []), approximate };
+  }
+  const skills = await db.skill.findMany({
+    where: {
+      status: "PUBLISHED",
+      ...(category ? { category: { slug: category } } : {}),
+      ...(source ? { source } : {}),
+    },
     take,
     orderBy:
       sort === "latest"
-        ? [{ publishedAt: "desc" }, { createdAt: "desc" }]
-        : sort === "popular"
-          ? [{ attribution: { stars: "desc" } }, { downloadCount: "desc" }]
-          : [{ source: "asc" }, { downloadCount: "desc" }, { attribution: { stars: "desc" } }],
+        ? [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }]
+        : [{ source: "asc" }, { downloadCount: "desc" }, { attribution: { stars: "desc" } }],
     include: cardInclude,
   });
+  return { skills, approximate: false };
 }
-
 
 /** 最新收录：爬虫最近新加入的开源 Skill（按上架时间倒序） */
 function listLatestOpenSourceRaw(take = 6) {
@@ -112,7 +106,8 @@ async function countSkillsRaw() {
 export const listRelated = cached(listRelatedRaw, "listRelated");
 export const countSkills = cached(countSkillsRaw, "countSkills");
 export const listCategories = cached(listCategoriesRaw, "listCategories");
-export const listSkills = cached(listSkillsRaw, "listSkills");
+export const findSkills = cached(findSkillsRaw, "findSkills");
+export const listSkills = async (query: SkillQuery = {}) => (await findSkills(query)).skills;
 export const listLatestOpenSource = cached(listLatestOpenSourceRaw, "listLatestOpenSource");
 export const listPopularOpenSource = cached(listPopularOpenSourceRaw, "listPopularOpenSource");
 
