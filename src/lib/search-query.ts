@@ -30,6 +30,8 @@ const SYNONYMS: string[][] = [
   ["工作流", "workflow"],
   ["数据分析", "data analysis", "data analytics"],
   ["数据", "data"],
+  ["分析", "analysis", "analyze", "analytics", "analyst"],
+  ["审查", "评审", "审核", "review", "reviewer"],
   ["可视化", "图表", "visualization", "chart"],
   ["研究", "调研", "research"],
   ["报告", "report"],
@@ -139,6 +141,16 @@ function oneEditApart(a: string, b: string): boolean {
   return (
     ra.slice(1) === rb.slice(1) || ra.slice(1) === rb || ra === rb.slice(1) || (ra[0] === rb[1] && ra[1] === rb[0] && ra.slice(2) === rb.slice(2))
   );
+}
+
+/** 把词组拆成单个词，放宽搜索时用：数据分析 → 数据 / 分析，code review → code / review */
+export function splitPhrases(terms: SearchTerm[]): SearchTerm[] {
+  const words = terms.flatMap((t) => {
+    const parts = [...segmenter.segment(t.text)].filter((x) => x.isWordLike).map((x) => x.segment);
+    // 拆出单个字就说明不是词组（小红书 → 小/红/书），保持原样
+    return parts.length > 1 && parts.every((p) => p.length > 1) ? parts : [t.text];
+  });
+  return [...new Set(words)].slice(0, 8).map((text) => ({ text, synonyms: synonymMap.get(text) ?? [] }));
 }
 
 /** 英文词拼错时，把词典里最接近的词及其同义词加进来：desgin → design / 设计 */
