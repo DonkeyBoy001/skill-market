@@ -60,7 +60,7 @@ export default async function Home() {
       </section>
 
       <SkillSection title={t.sectionOfficial} href="/skills?source=OFFICIAL" skills={official} locale={locale} t={t} />
-      <SkillSection title={t.sectionPopular} hint={t.sectionPopularHint} href="/skills?source=OPEN_SOURCE" skills={popular} locale={locale} t={t} />
+      <SkillSection title={t.sectionPopular} hint={t.sectionPopularHint} href="/skills?source=OPEN_SOURCE&sort=popular" skills={popular} locale={locale} t={t} />
       <SkillSection title={t.sectionLatest} hint={t.sectionLatestHint} href="/skills?source=OPEN_SOURCE&sort=latest" skills={latest} locale={locale} t={t} />
     </div>
   );
