@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeQuery, parseQuery, termPattern, withSpellingFixes } from "../src/lib/search-query";
+import { normalizeQuery, parseQuery, splitPhrases, termPattern, withSpellingFixes } from "../src/lib/search-query";
 
 const words = (q: string) => parseQuery(q).map((t) => t.text);
 const matches = (word: string, text: string) => new RegExp(termPattern(word), "i").test(text);
@@ -50,4 +50,12 @@ test("fixes one-letter typos against the synonym dictionary", () => {
   for (const typo of ["desgin", "desig", "dessign", "desigm"]) assert.ok(fix(typo).includes("设计"), typo);
   assert.deepEqual(fix("kubernetes"), []);
   assert.deepEqual(fix("dseg"), []); // 太短，不猜
+});
+
+test("splits known phrases into words for the loose pass", () => {
+  const split = (q: string) => splitPhrases(parseQuery(q)).map((t) => t.text);
+  assert.deepEqual(split("数据分析"), ["数据", "分析"]);
+  assert.deepEqual(split("code review"), ["code", "review"]);
+  assert.deepEqual(split("小红书"), ["小红书"]);
+  assert.ok(splitPhrases(parseQuery("数据分析"))[1].synonyms.includes("analysis"));
 });

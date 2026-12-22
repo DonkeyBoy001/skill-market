@@ -1,6 +1,6 @@
 import { Prisma, type SkillSource } from "@prisma/client";
 import { db } from "./db";
-import { normalizeQuery, parseQuery, termPattern, withSpellingFixes, type SearchTerm } from "./search-query";
+import { normalizeQuery, parseQuery, splitPhrases, termPattern, withSpellingFixes, type SearchTerm } from "./search-query";
 
 export type SkillSort = "latest" | "popular";
 type Filter = { category?: string; source?: SkillSource; sort?: SkillSort; take: number };
@@ -70,20 +70,29 @@ async function run(q: string, terms: SearchTerm[], f: Filter, loose: boolean): P
 
 /**
  * 搜索，返回排好序的 Skill id。先要求每个词都匹配；一个都没有时放宽：
- * 匹配任意一个词即可，并允许英文拼错（approximate = true，页面会提示是相近结果）。
+ * 把词组拆开、匹配任意一个词即可，并允许英文拼错（approximate = true，页面会提示是相近结果）。
  */
 export async function searchSkillIds(q: string, f: Filter): Promise<{ ids: string[]; approximate: boolean }> {
   const terms = parseQuery(q);
   const phrase = normalizeQuery(q);
   const ids = await run(phrase, terms, f, false);
   if (ids.length) return { ids, approximate: false };
-  return { ids: await run(phrase, withSpellingFixes(terms), f, true), approximate: true };
+  return { ids: await run(phrase, withSpellingFixes(splitPhrases(terms)), f, true), approximate: true };
 }
 
-/** 不搜索时按热度排序的 Skill id */
+/**
+ * 不搜索时按热度排序的 Skill id。star 是整个仓库的，大合集里每个 Skill 分数都一样，
+ * 所以同一仓库从第 2 个起每个依次减 1 分（约等于 star 少到 1/e），避免一个仓库刷屏。
+ */
 export async function popularSkillIds(f: Filter): Promise<string[]> {
   const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT s."id" FROM "Skill" s JOIN "Category" c ON c."id" = s."categoryId" LEFT JOIN "Attribution" a ON a."skillId" = s."id"
-    WHERE ${baseFilter(f)} ORDER BY ${POPULARITY} DESC, ${NEWEST} LIMIT ${f.take}`;
+    WITH p AS (
+      SELECT s."id", ${POPULARITY} AS popularity,
+        row_number() OVER (PARTITION BY COALESCE(a."upstreamRepo", s."id") ORDER BY ${POPULARITY} DESC, ${NEWEST}) AS nth
+      FROM "Skill" s JOIN "Category" c ON c."id" = s."categoryId" LEFT JOIN "Attribution" a ON a."skillId" = s."id"
+      WHERE ${baseFilter(f)}
+    )
+    SELECT s."id" FROM p JOIN "Skill" s ON s."id" = p."id"
+    ORDER BY p.popularity - (p.nth - 1) DESC, ${NEWEST} LIMIT ${f.take}`;
   return rows.map((r) => r.id);
 }
