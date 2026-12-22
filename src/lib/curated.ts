@@ -99,4 +99,115 @@ By Matt Pocock ([mattpocock/skills](https://github.com/mattpocock/skills), [over
     copyrightNotice: "Copyright (c) 2026 Matt Pocock",
     tags: ["claude-code"],
   },
+  {
+    slug: "book-to-skill",
+    dir: "book-to-skill",
+    version: "9baabde",
+    categorySlug: "productivity",
+    spdxId: "MIT",
+    title: "Book to Skill：把书变成 Skill",
+    summary: "把你手头的书或文档（PDF、EPUB、Word 等）提炼成一个 Skill：核心框架、分章要点、术语表和速查表，以后让 AI 随时查、随时用。",
+    titleEn: "Book to Skill",
+    summaryEn: "Turn a book or document you own (PDF, EPUB, DOCX and more) into a skill: core frameworks, chapter notes, glossary and cheatsheet your agent can load on demand.",
+    description: `## 能做什么
+
+给它一本书或一个文档文件夹，它会提炼出一个新的 Skill。以后聊到相关话题，AI 会打开对应的章节来回答，不用你再翻书。
+
+生成的 Skill 里有：
+
+| 文件 | 内容 |
+|---|---|
+| \`SKILL.md\` | 核心框架和章节索引 |
+| \`chapters/\` | 每章一个文件，用到才加载 |
+| \`glossary.md\` | 关键术语 |
+| \`patterns.md\` | 书里的方法和技巧 |
+| \`cheatsheet.md\` | 决策规则速查表 |
+
+支持 PDF、EPUB、DOCX、TXT、Markdown、HTML、RTF、MOBI/AZW。
+
+## 什么时候用
+
+- 读完一本好书，想在工作中真正用上里面的方法。
+- 公司的内部文档、品牌手册、技术规范，经常要查又记不住。
+- 一批论文加上自己的笔记，想合成一个可以提问的资料库。
+
+## 怎么用
+
+\`\`\`
+/book-to-skill ~/books/my-book.pdf
+/book-to-skill ~/work/docs/ project-docs
+\`\`\`
+
+它会先问你书的类型和用途，并估算要用多少 token，你确认后才开始生成。之后有新资料，可以并进已有的 Skill。
+
+## 使用前要知道
+
+- 需要电脑上有 **Python 3.9 以上**。部分格式要装额外的解析工具，缺什么它会提示；MOBI/AZW 需要先装 Calibre。
+- 扫描版 PDF（整页是图片）要先做文字识别（OCR）。
+- 厚书会用掉较多 token，请留意开始前的估算。
+- **请只转换你有权使用的书和文档。** 用受版权保护的书生成的 Skill 只供自己使用，不要公开或转卖。
+
+## 安装
+
+点右侧「免费获取」后下载 zip，解压到 \`~/.claude/skills/book-to-skill/\`，重启 Claude Code 后输入 \`/book-to-skill\` 加文件路径使用。
+
+## 来源与许可
+
+作者 virgiliojr94（[virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill)），MIT 许可证，免费使用。
+
+本站版本有改动：去掉了原版的「在线搜书」功能（它会引导安装第三方电子书库的工具，有版权风险），并省略了测试和开发文件。本地文件转换功能保持不变。`,
+    descriptionEn: `## What it does
+
+Give it a book or a folder of documents and it distills them into a new skill. When the topic comes up later, your agent opens the relevant chapter to answer, so you don't have to dig through the book again.
+
+The generated skill contains:
+
+| File | Contents |
+|---|---|
+| \`SKILL.md\` | Core frameworks and a chapter index |
+| \`chapters/\` | One file per chapter, loaded only when needed |
+| \`glossary.md\` | Key terms |
+| \`patterns.md\` | Methods and techniques from the book |
+| \`cheatsheet.md\` | Decision rules at a glance |
+
+Works with PDF, EPUB, DOCX, TXT, Markdown, HTML, RTF and MOBI/AZW.
+
+## When to use it
+
+- You finished a good book and want to apply its methods at work.
+- You keep looking things up in internal docs, a brand guide or a technical spec.
+- You want to combine a stack of papers and your own notes into one source you can question.
+
+## How to use it
+
+\`\`\`
+/book-to-skill ~/books/my-book.pdf
+/book-to-skill ~/work/docs/ project-docs
+\`\`\`
+
+It asks about the type of book and your purpose, estimates the token cost, and generates only after you confirm. You can fold new material into an existing skill later.
+
+## Before you start
+
+- You need **Python 3.9 or later**. Some formats need extra parsers, and it tells you what is missing. MOBI/AZW requires Calibre.
+- Scanned PDFs (pages that are images) need OCR first.
+- Long books use a lot of tokens, so check the estimate before confirming.
+- **Only convert books and documents you have the right to use.** Keep skills made from copyrighted books to yourself: don't publish or resell them.
+
+## Install
+
+Click "Get it free", download the zip, unzip it into \`~/.claude/skills/book-to-skill/\`, restart Claude Code, then type \`/book-to-skill\` followed by a file path.
+
+## Source and license
+
+By virgiliojr94 ([virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill)). MIT License, free to use.
+
+This copy is modified: we removed the original's online book search (it guides you to install a tool for a third-party ebook library, which carries copyright risk) and left out test and development files. Local file conversion is unchanged.`,
+    upstreamRepo: "https://github.com/virgiliojr94/book-to-skill",
+    upstreamPath: "",
+    upstreamCommit: "9baabdea8d47218fd7041d11df57949bd5da656e",
+    authors: ["virgiliojr94"],
+    copyrightNotice: "Copyright (c) 2025 virgiliojr94",
+    tags: ["claude-code", "python"],
+  },
 ];

@@ -18,3 +18,9 @@ test("精选 Skill 都能打包，含 SKILL.md 和 LICENSE，name 与 slug 一�
 test("打包结果稳定（同样文件 sha256 不变）", () => {
   for (const s of CURATED_SKILLS) assert.equal(packCurated(s.dir).sha256, packCurated(s.dir).sha256);
 });
+
+test("子文件夹里的文件也会打进 zip", () => {
+  const files = unzipSync(packCurated("book-to-skill").zip);
+  assert.ok(files["scripts/extract.py"]);
+  assert.ok(files["book_to_skill/parsers/pdf.py"]);
+});
