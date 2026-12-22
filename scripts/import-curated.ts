@@ -7,7 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { zipSync } from "fflate";
 import { CURATED_SKILLS, type CuratedSkill } from "../src/lib/curated";
@@ -15,11 +15,15 @@ import { CURATED_SKILLS, type CuratedSkill } from "../src/lib/curated";
 const DRY = process.argv.includes("--dry-run");
 const ROOT = join(__dirname, "..", "curated");
 
-/** curated/<dir>/ 下的文件打成 zip，文件放在 zip 根目录（解压到 ~/.claude/skills/<slug>/ 即可用） */
+/** curated/<dir>/ 下的文件（含子文件夹）打成 zip，文件放在 zip 根目录（解压到 ~/.claude/skills/<slug>/ 即可用） */
 export function packCurated(dir: string): { zip: Uint8Array; sha256: string } {
   const base = join(ROOT, dir);
   const files: Record<string, Uint8Array> = {};
-  for (const name of readdirSync(base).sort()) files[name] = new Uint8Array(readFileSync(join(base, name)));
+  const paths = readdirSync(base, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && !e.name.endsWith(".pyc"))
+    .map((e) => relative(base, join(e.parentPath, e.name)).split(sep).join("/"))
+    .sort();
+  for (const p of paths) files[p] = new Uint8Array(readFileSync(join(base, p)));
   if (!files["SKILL.md"]) throw new Error(`curated/${dir} 里没有 SKILL.md`);
   const zip = zipSync(files, { mtime: new Date("2026-01-01T00:00:00Z") });
   return { zip, sha256: createHash("sha256").update(zip).digest("hex") };
@@ -79,6 +83,16 @@ async function importOne(db: PrismaClient, s: CuratedSkill) {
       update: { fileKey: `curated/${s.dir}`, fileData: Buffer.from(zip), fileSize: zip.byteLength, sha256, isLatest: true },
     }),
   ]);
+  // 自动抓取可能早已收录过同一个上游 Skill：下架那张卡片，避免重复
+  const dup = await db.skill.updateMany({
+    where: {
+      id: { not: skill.id },
+      status: { in: ["PUBLISHED", "IN_REVIEW"] },
+      attribution: { contentHash: { not: null }, upstreamRepo: { equals: s.upstreamRepo, mode: "insensitive" }, upstreamPath: s.upstreamPath },
+    },
+    data: { status: "ARCHIVED" },
+  });
+  if (dup.count) console.log(`  下架自动抓取的重复卡片 ${dup.count} 张`);
   console.log(`  已上架 ${s.slug}（${zip.byteLength} 字节）`);
 }
 
